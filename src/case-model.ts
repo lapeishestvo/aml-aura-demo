@@ -1,16 +1,19 @@
 export const reviewRoles = ['Analyst', 'Manager', 'Compliance officer', 'CCC'] as const;
 export type ReviewRole = typeof reviewRoles[number];
-export type CaseStatus = 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Documents check' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
+export type CaseStatus = 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Documents check' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
-export interface ReviewForm { checks: boolean[]; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing'; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; }
+export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
+export interface ReviewForm { checks: boolean[]; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
-export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
-export function emptyForm(): ReviewForm { return { checks: [false, false], decision: '', next: '', documents: '', escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '' }; }
+export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+export function emptyForm(): ReviewForm { return { checks: [false, false], decision: '', next: '', documents: '', escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
+export function isCustomerCareCase(item: ReviewCase): boolean { return item.role === 'Analyst' && item.source === 'Customer Care' && item.status === 'Documents check'; }
+export function isTaskTransfer(item: ReviewCase): boolean { return isCustomerCareCase(item) && item.form.documents === 'irrelevant'; }
 export function validationError(item: ReviewCase): string {
-  if (['Closed', 'Escalated', 'De-escalated', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
+  if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
   if (!item.form.checks.every(Boolean)) return 'Complete both checklist items before continuing.';
   if (item.status === 'CCC review') return ['not-suspicious', 'suspicious-report'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
   if (item.role === 'Compliance officer' && ['Compliance officer review', 'Documents review'].includes(item.status)) {
@@ -19,7 +22,14 @@ export function validationError(item: ReviewCase): string {
   }
   if (item.status === 'Manager review') return ['de-escalate', 'escalate-compliance'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
   if (item.status === 'Documents request') return '';
-  if (item.status === 'Documents check') {
+  if (item.status === 'Documents check' && isCustomerCareCase(item)) {
+    if (!['relevant', 'irrelevant'].includes(item.form.documents)) return 'Select whether the documents are relevant to the case.';
+    if (item.form.documents === 'irrelevant') {
+      if (item.form.decision) return 'Select how to proceed with the case.';
+      return ['Customer Care', 'Anti-fraud'].includes(item.form.transferTo) ? '' : 'Select who to transfer the task to.';
+    }
+    if (item.edd === 3) return item.form.decision ? 'Select how to proceed with the case.' : '';
+  } else if (item.status === 'Documents check') {
     if (item.edd === 3 && item.form.decision) return 'Select whether the client provided documents.';
     if (!item.form.documents) return 'Select whether the client provided documents.';
     if (item.edd === 3) return '';
@@ -37,7 +47,13 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   let edd = item.edd;
   let resolution = '';
   let report = item.report;
-  if (item.status === 'CCC review') {
+  let transfer = item.transfer;
+  if (isTaskTransfer(item)) {
+    status = 'Transferred';
+    transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
+    resolution = 'Transferred to ' + transfer.to;
+  }
+  else if (item.status === 'CCC review') {
     status = 'Closed';
     resolution = form.decision === 'suspicious-report' ? 'Closed as suspicious and report recorded' : 'Client is no longer suspicious';
     if (form.decision === 'suspicious-report') report = { operationDescription: form.operationDescription.trim(), suspiciousReason: form.suspiciousReason.trim() };
@@ -57,12 +73,12 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   }
   else if (item.status === 'Documents request') status = 'Waiting for documents';
   else if (item.status === 'Documents check' && form.documents === 'missing') { status = 'Waiting for documents'; resolution = 'Reminder recorded — send it via CRM chat'; }
-  else if (item.status === 'Documents check' && item.edd === 3 && form.documents === 'provided') { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
+  else if (item.status === 'Documents check' && item.edd === 3 && (form.documents === 'provided' || form.documents === 'relevant')) { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
   else if (isEscalation(form)) { status = 'Escalated'; resolution = 'Escalated to ' + form.escalateTo; }
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
-  return { ...item, status, edd, lastFollowUp: form.followUp.trim(), resolution, report, form: emptyForm() };
+  return { ...item, status, edd, lastFollowUp: form.followUp.trim(), resolution, report, transfer, form: emptyForm() };
 }
 const person = (name: string, description: string, shares?: string, match = false): Person => ({ name, description, shares, match });
 const account = (prefix: string, name: string, status: Account['status'], amount: string, reason?: string, overdraft?: string): Account => ({ id: prefix, name, status, amount, opened: '20 Oct 2025', reason, overdraft });
@@ -90,6 +106,30 @@ export function createCases(): ReviewCase[] {
   return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm() }));
 }
 
+export function createCustomerCareCases(): ReviewCase[] {
+  const base = createCases();
+  const pacifico: ClientProfile = {
+    ...base[0].profile, company: 'Pacífico Tecnología', legalName: 'Soluciones Pacífico Tecnología, S.A. de C.V.', companyId: '78261940583172', rfc: 'SPT200817KA4', registration: '382741',
+    activity: 'Wholesale of computer equipment and business technology services', incorporated: '17 Aug 2020', employees: '64', registered: '14 Feb 2025',
+    website: 'www.pacifico-tecnologia.example', phone: '+52 55 5550 7291', email: 'finanzas@pacifico-tecnologia.example',
+    shareholders: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984','60%, 6,000 shares'),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980','40%, 4,000 shares')],
+    ubo: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984',undefined,true),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980')],
+    representatives: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984')],
+    supportingDocuments: ['Bank statement — October 2026', 'Invoice — equipment purchase'],
+    accounts: [account('pt-01','Cuenta Operativa','Active','$620,450'),account('pt-02','Cuenta Proveedores','Active','$185,200')], apartado: [account('pt-03','Reserva fiscal','Active','$85,000')],
+  };
+  const sierra: ClientProfile = {
+    ...base[2].profile, company: 'Sierra Norte Manufactura', legalName: 'Industrias Sierra Norte, S.A. de C.V.', companyId: '19382047651908', rfc: 'ISN180423PJ6', registration: '729184',
+    city: 'Puebla, Mexico', address: 'Av. de las Industrias 840, Parque Industrial 2000, Puebla, Pue., C.P. 72225', activity: 'Manufacture and wholesale of metal components',
+    incorporated: '23 Apr 2018', employees: '98', registered: '09 Jan 2025', website: 'www.sierra-norte-manufactura.example', phone: '+52 222 555 0148', email: 'tesoreria@sierra-norte-manufactura.example',
+    shareholders: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977','75%, 7,500 shares'),person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985','25%, 2,500 shares')],
+    ubo: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977',undefined,true)], representatives: [person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985')],
+    supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — October 2026', 'Supplier contract'],
+    accounts: [account('sn-01','Cuenta Manufactura','Active','$1,980,500')], apartado: [account('sn-02','Reserva operativa','Active','$250,000')],
+  };
+  return [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Documents check', edd: index === 0 ? 1 : 3, profile, form: emptyForm() }));
+}
+
 export function createManagerCase(): ReviewCase {
   return { id: 'AML-MANAGER-001', role: 'Manager', status: 'Manager review', edd: 0, profile: createCases()[1].profile, form: emptyForm() };
 }
@@ -109,7 +149,7 @@ export function createCccCase(): ReviewCase {
 export function casesForRole(items: ReviewCase[], role: ReviewRole): ReviewCase[] {
   return items.filter(item => {
     if (item.role !== role) return false;
-    if (role === 'Analyst') return !['Closed', 'Escalated', 'De-escalated', 'Waiting for documents', 'Waiting for clarification'].includes(item.status);
+    if (role === 'Analyst') return !['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status);
     if (role === 'CCC') return item.status === 'CCC review';
     if (role === 'Manager') return item.status === 'Manager review';
     if (role === 'Compliance officer') return item.status === 'Compliance officer review' || (['Documents request', 'Documents review'].includes(item.status) && item.edd === 3);

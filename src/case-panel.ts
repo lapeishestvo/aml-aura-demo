@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, effect, input, output, untracked, viewChild, type TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuraCellComponents } from '@aura-ng/cell';
 import { AuraButtonComponent } from '@aura-ng/button';
@@ -8,11 +8,13 @@ import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraInputComponents } from '@aura-ng/input-v2';
 import { AuraSelectComponents } from '@aura-ng/select-v2';
 import { AuraListboxComponents } from '@aura-ng/listbox';
-import { isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
+import { AuraDropdownComponents, AuraDropdownDirective } from '@aura-ng/dropdown';
+import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
+import { isCustomerCareCase, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents],
+  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
@@ -20,6 +22,29 @@ export class CasePanel {
   readonly error = input('');
   readonly formChange = output<Partial<ReviewForm>>();
   readonly submitted = output<void>();
+  readonly fromCustomerCare = computed(() => isCustomerCareCase(this.item()));
+  readonly transferring = computed(() => isTaskTransfer(this.item()));
+  readonly transferTargets = ['Customer Care', 'Anti-fraud'] as const;
+  private readonly transferDropdown = viewChild<AuraDropdownDirective>('transferDropdown');
+  private readonly transferContext = computed(() => this.item().id + ':' + this.item().status + ':' + this.item().form.documents);
+  constructor() {
+    effect(() => {
+      this.transferContext();
+      const dropdown = this.transferDropdown();
+      untracked(() => dropdown?.open.set(false));
+    });
+  }
+  toggleTransfer(dropdown: AuraDropdownDirective, template: TemplateRef<unknown>): void {
+    dropdown.content.set(template);
+    dropdown.open.set(!dropdown.open());
+  }
+  focusTransfer(dropdown: AuraDropdownDirective): void {
+    dropdown.contentElement?.querySelector<HTMLInputElement>('input:checked, input')?.focus();
+  }
+  confirmTransfer(dropdown: AuraDropdownDirective): void {
+    if (!validationError(this.item())) dropdown.open.set(false);
+    this.submitted.emit();
+  }
   readonly ccc = computed(() => this.item().status === 'CCC review');
   readonly cccChoices = [
     {value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious'},
@@ -43,21 +68,25 @@ export class CasePanel {
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
   readonly waiting = computed(() => ['Waiting for documents', 'Waiting for clarification'].includes(this.item().status));
-  readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated'].includes(this.item().status));
+  readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
   readonly escalating = computed(() => isEscalation(this.item().form));
   readonly documentsCheck = computed(() => this.item().status === 'Documents check');
   readonly finalDocumentsCheck = computed(() => this.documentsCheck() && this.item().edd === 3);
-  readonly documentChoices = [
+  readonly relevantDocuments = computed(() => ['provided', 'relevant'].includes(this.item().form.documents));
+  readonly documentChoices = computed(() => this.fromCustomerCare() ? [
+    { value: 'relevant' as const, label: 'The client provided relevant documents' },
+    { value: 'irrelevant' as const, label: 'Documents are irrelevant to the case' },
+  ] : [
     { value: 'provided' as const, label: 'Client provided documents' },
     { value: 'missing' as const, label: 'No documents from the client' },
-  ];
+  ]);
   readonly options = computed(() => [
     { value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious' },
     { value: 'clarification' as Decision, label: 'Request client’s clarification' },
     { value: 'edd2' as Decision, label: 'Request additional documents (EDD-2)' },
     { value: 'escalate' as Decision, label: 'Escalate case' },
   ]);
-  readonly hint = computed(() => this.finalDocumentsCheck() && this.item().form.documents === 'provided'
+  readonly hint = computed(() => this.finalDocumentsCheck() && this.relevantDocuments()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
     : this.documentsCheck() && this.item().form.documents === 'missing'
     ? 'Send the reminder via CRM chat'
@@ -65,6 +94,7 @@ export class CasePanel {
       ? 'Ask the client for clarification via CRM chat' : '');
   readonly buttonLabel = computed(() => {
     const item = this.item();
+    if (this.transferring()) return 'Transfer the task';
     if (this.ccc()) return item.form.decision === 'not-suspicious' ? 'Close case' : item.form.decision === 'suspicious-report' ? 'Close and report' : 'Continue';
     if (this.compliance()) {
       if (item.form.decision === 'not-suspicious') return 'Close case';
@@ -74,7 +104,7 @@ export class CasePanel {
       return 'Continue';
     }
     if (this.manager()) return item.form.decision === 'de-escalate' ? 'De-escalate case' : item.form.decision === 'escalate-compliance' ? 'Escalate case' : 'Continue';
-    if (this.finalDocumentsCheck() && item.form.documents === 'provided') return 'Send case to the compliance officer';
+    if (this.finalDocumentsCheck() && this.relevantDocuments()) return 'Send case to the compliance officer';
     if (this.requesting()) return 'Request documents';
     if (this.escalating()) return 'Escalate case';
     if (item.form.decision === 'false-positive' || item.form.decision === 'not-suspicious') return 'Close case';

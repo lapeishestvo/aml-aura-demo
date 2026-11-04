@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const output = mkdtempSync(join(tmpdir(), 'aml-case-flow-'));
 execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',output,'--target','ES2022','--module','commonjs','--skipLibCheck']);
-const { createCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+const { createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, checks: [true,true], ...patch } });
 
@@ -282,4 +282,80 @@ test('Analyst escalation and no-longer-suspicious closure remove the selected ca
   const closed = advanceCase(ready(cases[1],{documents:'provided',decision:'not-suspicious'}));
   assert.equal(closed.status,'Closed');
   assert.deepEqual(casesForRole([closed],'Analyst'),[]);
+});
+
+test('Analyst queue includes five independent cases with two received from Customer Care', () => {
+  const original = createCases();
+  const added = createCustomerCareCases();
+  assert.equal(added.length,2);
+  assert.deepEqual(added.map(item=>item.edd),[1,3]);
+  assert.ok(added.every(item=>item.source === 'Customer Care' && item.role === 'Analyst' && item.status === 'Documents check'));
+  const all = [...original,...added];
+  assert.equal(new Set(all.map(item=>item.id)).size,5);
+  assert.equal(new Set(all.map(item=>item.profile.companyId)).size,5);
+  assert.equal(casesForRole(all,'Analyst').length,5);
+  added[0].form.followUp = 'Check the uploaded file';
+  added[0].form.checks[0] = true;
+  assert.equal(added[1].form.followUp,'');
+  assert.equal(original[0].form.followUp,'');
+  assert.equal(added[1].form.checks[0],false);
+});
+for (const edd of [1,3]) {
+  for (const destination of ['Customer Care','Anti-fraud']) {
+    test(`Customer Care EDD-${edd} transfer to ${destination} records details and removes only that task`, () => {
+      const all = [...createCases(),...createCustomerCareCases(),createManagerCase(),createComplianceCase(),createComplianceDocumentsCase(),createCccCase()];
+      const item = all.find(item=>item.source === 'Customer Care' && item.edd === edd);
+      const draft = ready(item,{documents:'irrelevant',transferTo:destination,problemDescription:'  Please request the correct bank statement  ',followUp:'Transferred for document clarification'});
+      assert.equal(isTaskTransfer(draft),true);
+      assert.equal(validationError(draft),'');
+      const result = advanceCase(draft);
+      assert.equal(result.id,item.id);
+      assert.equal(result.profile,item.profile);
+      assert.equal(result.status,'Transferred');
+      assert.equal(result.lastFollowUp,'Transferred for document clarification');
+      assert.deepEqual(result.transfer,{to:destination,problem:'Please request the correct bank statement'});
+      assert.equal(result.form.transferTo,'');
+      const updated = all.map(candidate=>candidate.id === result.id ? result : candidate);
+      assert.deepEqual(casesForRole(updated,'Analyst'),casesForRole(all,'Analyst').filter(candidate=>candidate.id !== item.id));
+      assert.equal(casesForRole(all,'Analyst').includes(item),true);
+      for (const role of ['Manager','Compliance officer','CCC']) assert.deepEqual(casesForRole(updated,role),casesForRole(all,role));
+      assert.equal(advanceCase(result),result);
+    });
+  }
+}
+test('Irrelevant documents require a transfer destination and cannot use another review decision', () => {
+  for (const item of createCustomerCareCases()) {
+    assert.ok(validationError(item));
+    const draft = ready(item,{documents:'irrelevant'});
+    assert.match(validationError(draft),/who to transfer/);
+    assert.equal(advanceCase(draft),draft);
+    assert.ok(validationError(ready(item,{documents:'missing'})));
+    assert.ok(validationError(ready(item,{documents:'irrelevant',decision:'not-suspicious',transferTo:'Customer Care'})));
+    assert.ok(validationError({...draft,form:{...draft.form,checks:[true,false],transferTo:'Anti-fraud'}}));
+  }
+});
+test('Relevant Customer Care EDD-1 documents support the existing four analyst decisions', () => {
+  const item = createCustomerCareCases()[0];
+  assert.ok(validationError(ready(item,{documents:'relevant'})));
+  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'not-suspicious'})).status,'Closed');
+  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'clarification'})).status,'Waiting for clarification');
+  const request = advanceCase(ready(item,{documents:'relevant',decision:'edd2'}));
+  assert.equal(request.id,item.id);
+  assert.equal(request.status,'Documents request');
+  assert.equal(request.edd,2);
+  assert.deepEqual(casesForRole([request],'Analyst'),[request]);
+  assert.match(validationError(ready(item,{documents:'relevant',decision:'escalate'})),/who to escalate/);
+  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'escalate',escalateTo:'Manager'})).status,'Escalated');
+});
+test('Relevant Customer Care EDD-3 documents go to the compliance officer', () => {
+  const item = createCustomerCareCases()[1];
+  const draft = ready(item,{documents:'relevant',followUp:'Relevant documents uploaded'});
+  assert.equal(isTaskTransfer(draft),false);
+  assert.equal(validationError(draft),'');
+  const result = advanceCase(draft);
+  assert.equal(result.status,'Escalated');
+  assert.equal(result.resolution,'Sent to the compliance officer');
+  assert.equal(result.lastFollowUp,'Relevant documents uploaded');
+  assert.deepEqual(casesForRole([result],'Analyst'),[]);
+  assert.ok(validationError(ready(item,{documents:'relevant',decision:'edd2'})));
 });

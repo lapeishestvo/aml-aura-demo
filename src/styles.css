@@ -264,3 +264,22 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 
 .request-fieldset.compliance-request { border-block: 1px dashed var(--color-border-neutral-subtle); }
 .compliance-request .request-placeholder { border: 0; }
+
+.transfer-task-button[auraButton] > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.transfer-popover { width: 444px; max-width: calc(100vw - 32px); border: 1px solid var(--color-border-neutral-subtle); border-radius: 8px; box-shadow: 0 4px 8px rgba(38,48,64,.12); }
+.transfer-menu { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.transfer-menu h3 { margin: 0; font-size: 17px; line-height: 20px; font-weight: 600; }
+.transfer-targets { border: 1px solid var(--color-border-neutral-secondary); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 4px; }
+.transfer-option[auraCell] { min-height: 40px; padding: 0 8px; gap: 8px; border-radius: 4px; outline: none !important; }
+.transfer-option [auraCellText] { padding-block: 11px; }
+.transfer-option [auraCellTitle] { font-size: 13px; line-height: 16px; font-weight: 400; }
+.transfer-option[data-selected] { background: var(--color-bg-accent-tertiary); }
+.transfer-problem .aura-form-field-wrapper { border-radius: 8px; }
+.transfer-problem input { font-size: 13px; line-height: 16px; }
+.transfer-actions { display: flex; gap: 8px; }
+.transfer-actions button[auraButton] { flex: 1; min-width: 0; border-radius: 8px; font-size: 13px; line-height: 16px; }
+.transfer-actions button[auraButton] > div { font-size: 13px; line-height: 16px; }
+.transfer-validation { color: var(--color-tig-error-primary); font-size: 13px; line-height: 16px; }
+
+.customer-care-info .case-info-icon { mask-image: url('../public/assets/customer-care-info.svg'); }
+.transfer-problem .aura-form-field-wrapper { background: var(--color-alpha-grey-dark-120, rgba(19,55,128,.12)); }

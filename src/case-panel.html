@@ -50,14 +50,14 @@
             </div>
           } @else {
             <div class="control-group vertical" role="radiogroup" aria-label="Client documents">
-              @for (option of documentChoices; track option.value) {
+              @for (option of documentChoices(); track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.documents === option.value ? '' : null">
-                  <span auraCellStart><input auraRadioButton size="m" type="radio" name="client-documents" [value]="option.value" [checked]="item().form.documents === option.value" (change)="formChange.emit({documents: option.value, decision: '', next: '', escalateTo: ''})"></span>
+                  <span auraCellStart><input auraRadioButton size="m" type="radio" name="client-documents" [value]="option.value" [checked]="item().form.documents === option.value" (change)="formChange.emit({documents: option.value, decision: '', next: '', escalateTo: '', transferTo: '', problemDescription: ''})"></span>
                   <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ option.label }}</span></span></span>
                 </label>
               }
             </div>
-            @if (item().form.documents === 'provided' && !finalDocumentsCheck()) {
+            @if (relevantDocuments() && !finalDocumentsCheck()) {
             <div class="control-group vertical" role="radiogroup" aria-label="Decision">
               @for (option of options(); track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.decision === option.value ? '' : null">
@@ -68,7 +68,7 @@
             </div>
           }
           }
-          @if (hint()) { <div class="case-info" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
+          @if (hint()) { <div class="case-info" [class.customer-care-info]="fromCustomerCare()" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
           @if (escalating()) {
             <aura-form-field size="m" surface="primary"><aura-select>
               <aura-select-form-field-trigger placeholder="Escalate to" aria-label="Escalate to" [ngModel]="item().form.escalateTo" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />
@@ -83,7 +83,39 @@
         </div>
       }
       @if (error()) { <p class="case-validation" role="alert">{{ error() }}</p> }
-      <footer class="case-action-footer"><button auraButton appearance="primary" size="l" type="submit">{{ buttonLabel() }}</button></footer>
+      <footer class="case-action-footer">
+        @if (transferring()) {
+          <button auraButton appearance="primary" size="l" type="button" class="transfer-task-button"
+            auraDropdown auraDropdownClose auraActiveZone #transferDropdown="auraDropdown"
+            auraDropdownClasses="transfer-popover" auraDropdownLimitWidth="auto" auraDropdownAlign="end" auraDropdownDirection="auto" [auraDropdownOffset]="8"
+            aria-haspopup="dialog" [attr.aria-expanded]="transferDropdown.open()"
+            (click)="toggleTransfer(transferDropdown, transferMenu)" (keydown.arrowdown)="$event.preventDefault(); toggleTransfer(transferDropdown, transferMenu)"
+            (opened)="focusTransfer(transferDropdown)" (auraActiveZoneChange)="!$event && transferDropdown.open.set(false)">
+            <span>Transfer the task</span><img src="assets/transfer-chevron.svg" width="24" height="24" alt="">
+          </button>
+          <ng-template #transferMenu>
+            <section class="transfer-menu" role="dialog" aria-label="Transfer the task to">
+              <h3>Transfer the task to</h3>
+              <div class="transfer-targets" role="radiogroup" aria-label="Transfer destination">
+                @for (target of transferTargets; track target) {
+                  <label auraCell size="s" class="transfer-option" twClass="outline-none" [attr.data-selected]="item().form.transferTo === target ? '' : null">
+                    <span auraCellStart><input auraRadioButton size="s" type="radio" name="transfer-destination" [value]="target" [checked]="item().form.transferTo === target" (change)="formChange.emit({transferTo:target})"></span>
+                    <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ target }}</span></span></span>
+                  </label>
+                }
+              </div>
+              <aura-form-field size="s" surface="primary" class="transfer-problem"><input auraInput placeholder="Few words about the problem" aria-label="Few words about the problem" [ngModel]="item().form.problemDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({problemDescription:$event})"></aura-form-field>
+              @if (error()) { <p class="transfer-validation" role="alert">{{ error() }}</p> }
+              <div class="transfer-actions">
+                <button auraButton appearance="primary" size="s" type="button" (click)="confirmTransfer(transferDropdown)">Transfer and close task</button>
+                <button auraButton appearance="secondary" size="s" type="button" (click)="transferDropdown.open.set(false)">Cancel</button>
+              </div>
+            </section>
+          </ng-template>
+        } @else {
+          <button auraButton appearance="primary" size="l" type="submit">{{ buttonLabel() }}</button>
+        }
+      </footer>
     </form>
   }
 </section>
