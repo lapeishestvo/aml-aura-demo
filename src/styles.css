@@ -170,7 +170,27 @@ aml-case-panel { display: flex; flex-direction: column; gap: 4px; width: 100%; b
 .case-action-footer { padding: 20px; }
 .case-action-footer > button[auraButton] { width: 100%; }
 .case-validation { color: var(--color-tig-error-primary); font-size: 13px; line-height: 16px; padding: 12px 20px 0; }
-.request-placeholder { height: 160px; margin: 0 20px; display: flex; align-items: center; justify-content: center; background: var(--color-bg-base); color: var(--color-tig-neutral-secondary); border-block: 1px dashed var(--color-border-neutral-subtle, #d8dbe5); text-align: center; font-style: italic; }
+.request-fields { padding: 0 20px 12px; display: flex; flex-direction: column; gap: 12px; }
+.document-request-row { display: flex; align-items: center; gap: 12px; }
+aml-document-selector { display: block; flex: 1; min-width: 0; }
+.document-select-field { width: 100%; }
+.document-select-chevron { flex: none; cursor: pointer; }
+.add-request-document[auraButton] { width: 100%; }
+.add-request-document[auraButton], .request-submit[auraButton] { font-weight: 600; }
+.add-request-document[auraButton] > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.add-request-document img { flex: none; }
+.remove-request-document[auraButton] { flex: none; width: 48px; min-width: 48px; height: 48px; padding: 14px; }
+.document-select-popover { border: 1px solid var(--color-border-neutral-subtle); border-radius: var(--radius-lg, 20px); box-shadow: 0 3px 27px rgba(32,47,78,.09); overflow: hidden; }
+.document-options[auraListbox] { max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-bg-neutral-tertiary) transparent; }
+.document-option-group[auraOptGroup] { padding: 0; }
+.document-option-group::before { padding: 16px 16px 4px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-tig-neutral-tertiary); }
+.document-option-group > ul { display: flex; flex-direction: column; gap: 4px; }
+.document-option[auraOption] { padding: 8px 16px; min-height: 48px; height: auto; align-items: flex-start; border-radius: var(--radius-sm, 12px); }
+.document-option > div:empty { display: none; }
+.document-option-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
+.document-option-name { font-size: 15px; line-height: 20px; font-weight: 400; }
+.document-option-description { color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }
+.request-followup .aura-form-field-wrapper { min-height: 88px; padding-block: 10px; }
 .case-outcome { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .outcome-followup { white-space: pre-wrap; }
 
@@ -262,8 +282,6 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 .case-empty-heading p { margin-top: 4px; font-size: 17px; line-height: 20px; }
 .empty-right-rail { flex: 0 0 56px; width: 56px; height: 100dvh; position: sticky; top: 0; box-sizing: border-box; border-left: 1px solid var(--color-border-neutral-subtle); padding: 36px 16px 20px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
 
-.request-fieldset.compliance-request { border-block: 1px dashed var(--color-border-neutral-subtle); }
-.compliance-request .request-placeholder { border: 0; }
 
 .transfer-task-button[auraButton] > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .transfer-popover { width: 444px; max-width: calc(100vw - 32px); border: 1px solid var(--color-border-neutral-subtle); border-radius: 8px; box-shadow: 0 4px 8px rgba(38,48,64,.12); }

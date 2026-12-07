@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const output = mkdtempSync(join(tmpdir(), 'aml-case-flow-'));
 execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',output,'--target','ES2022','--module','commonjs','--skipLibCheck']);
 const { createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(join(output, 'document-types.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, checks: [true,true], ...patch } });
 
@@ -56,7 +57,7 @@ test('Documents check requires a document choice and records a reminder for miss
   assert.equal(result.lastFollowUp,'Reminder sent via CRM chat');
   assert.ok(validationError(ready(item,{documents:'missing',decision:'clarification'})));
   const request = advanceCase(ready(item,{documents:'provided',decision:'edd2'}));
-  assert.equal(advanceCase(ready(request,{})).status,'Waiting for documents');
+  assert.equal(advanceCase(ready(request,{requestedDocuments:['bank-statement']})).status,'Waiting for documents');
 });
 test('The three cases have separate clients and drafts', () => {
   const cases = createCases();
@@ -132,7 +133,7 @@ test('Compliance EDD-3 retains case, client and role while moving to document re
   assert.deepEqual(request.form.checks,[false,false]);
   assert.deepEqual(casesForRole([request],'Compliance officer'),[request]);
   assert.equal(advanceCase(request),request);
-  const waiting = advanceCase(ready(request,{}));
+  const waiting = advanceCase(ready(request,{requestedDocuments:['bank-statement']}));
   assert.equal(waiting.status,'Waiting for documents');
   assert.deepEqual(casesForRole([waiting],'Compliance officer'),[]);
 });
@@ -268,7 +269,7 @@ test('Analyst document requests remain actionable until they are sent', () => {
   const request = advanceCase(ready(item,{decision:'true-positive',next:'edd1'}));
   assert.equal(request.status,'Documents request');
   assert.deepEqual(casesForRole([request],'Analyst'),[request]);
-  const waiting = advanceCase(ready(request,{}));
+  const waiting = advanceCase(ready(request,{requestedDocuments:['bank-statement']}));
   assert.equal(waiting.status,'Waiting for documents');
   assert.deepEqual(casesForRole([waiting],'Analyst'),[]);
   const missing = advanceCase(ready(createCases()[1],{documents:'missing'}));
@@ -358,4 +359,51 @@ test('Relevant Customer Care EDD-3 documents go to the compliance officer', () =
   assert.equal(result.lastFollowUp,'Relevant documents uploaded');
   assert.deepEqual(casesForRole([result],'Analyst'),[]);
   assert.ok(validationError(ready(item,{documents:'relevant',decision:'edd2'})));
+});
+
+
+test('Document search finds English names, descriptions and Spanish terms without accents', () => {
+  assert.equal(documentTypes.length,36);
+  assert.equal(new Set(documentTypes.map(doc => doc.id)).size,36);
+  assert.deepEqual(filterDocumentTypes('bank statement').map(doc => doc.id),['bank-statement']);
+  assert.ok(filterDocumentTypes('nomina').some(doc => doc.id === 'payslips'));
+  assert.deepEqual(filterDocumentTypes('ultimate beneficial').map(doc => doc.id),['ubo-documents']);
+  assert.ok(!filterDocumentTypes('', ['bank-statement']).some(doc => doc.id === 'bank-statement'));
+  assert.deepEqual(filterDocumentTypes('no-matching-document-type'),[]);
+});
+
+test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', () => {
+  const requests = [
+    advanceCase(ready(createCases()[0],{decision:'true-positive',next:'edd1'})),
+    advanceCase(ready(createCases()[1],{documents:'provided',decision:'edd2'})),
+    advanceCase(ready(createComplianceCase(),{decision:'edd3'})),
+  ];
+  for (const request of requests) {
+    for (const requestedDocuments of [[], [''], ['bank-statement',''], ['unknown'], ['invoice','invoice']]) {
+      const invalid = ready(request,{requestedDocuments});
+      assert.ok(validationError(invalid));
+      assert.equal(advanceCase(invalid),invalid);
+    }
+    const draft = ready(request,{requestedDocuments:['bank-statement','invoice'],followUp:'  Requested via CRM chat  '});
+    assert.equal(validationError(draft),'');
+    const result = advanceCase(draft);
+    assert.equal(result.id,request.id);
+    assert.equal(result.profile,request.profile);
+    assert.equal(result.edd,request.edd);
+    assert.equal(result.status,'Waiting for documents');
+    assert.deepEqual(result.documentRequest,{documentTypes:['bank-statement','invoice']});
+    assert.equal(result.lastFollowUp,'Requested via CRM chat');
+    assert.deepEqual(casesForRole([result],result.role),[]);
+    draft.form.requestedDocuments.push('cfdi');
+    assert.deepEqual(result.documentRequest.documentTypes,['bank-statement','invoice']);
+    assert.deepEqual(result.form.requestedDocuments,['']);
+  }
+});
+
+test('Request drafts stay separate between cases and the checklist is still required', () => {
+  const requests = [0,1].map(() => advanceCase(ready(createCases()[0],{decision:'true-positive',next:'edd1'})));
+  requests[0].form.requestedDocuments[0]='invoice';
+  assert.deepEqual(requests[1].form.requestedDocuments,['']);
+  assert.ok(validationError(requests[0]));
+  assert.equal(advanceCase(requests[0]),requests[0]);
 });

@@ -10,11 +10,13 @@ import { AuraSelectComponents } from '@aura-ng/select-v2';
 import { AuraListboxComponents } from '@aura-ng/listbox';
 import { AuraDropdownComponents, AuraDropdownDirective } from '@aura-ng/dropdown';
 import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
+import { DocumentSelector } from './document-selector';
+import { documentTypes } from './document-types';
 import { isCustomerCareCase, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective],
+  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
@@ -67,6 +69,16 @@ export class CasePanel {
   ];
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
+  readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
+  readonly checklistLabels = computed(() => this.requesting() ? ['Select necessary documents', 'Send request to the client in CRM chat'] : this.initial() ? ['Check the alert', 'Decide how to proceed with the case'] : ['Point 1', 'Point 2']);
+  otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
+  changeRequestedDocument(index: number, value: string): void {
+    this.formChange.emit({requestedDocuments:this.item().form.requestedDocuments.map((doc, i) => i === index ? value : doc)});
+  }
+  addDocument(): void { if (this.canAddDocument()) this.formChange.emit({requestedDocuments:[...this.item().form.requestedDocuments, '']}); }
+  removeDocument(index: number): void {
+    if (this.item().form.requestedDocuments.length > 1) this.formChange.emit({requestedDocuments:this.item().form.requestedDocuments.filter((_, i) => i !== index)});
+  }
   readonly waiting = computed(() => ['Waiting for documents', 'Waiting for clarification'].includes(this.item().status));
   readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
   readonly escalating = computed(() => isEscalation(this.item().form));

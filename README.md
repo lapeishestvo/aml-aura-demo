@@ -44,4 +44,4 @@ The build uses `/aml-aura-demo/` as its base URL and includes local icons and fo
 
 Design reference: https://www.figma.com/design/EKjBlyuxlJ0LmZhU3CvNQ8/AML
 
-Workflow checks: `node --test tests/case-flow.test.mjs`. Review selections are kept per case while the demo is open. The Documents request form remains a TBD placeholder from the design.
+Workflow checks: `node --test tests/case-flow.test.mjs`. Review selections are kept per case while the demo is open. Document requests use searchable Aura selectors with the 36 document types and descriptions from Confluence [2.2] Document Types. Search supports English and Spanish; requests can contain multiple distinct document types. Rows can be removed while more than one remains; the last row has no delete button. Confirming a request records the selection and follow-up and removes the awaiting-client case from the active queue. CRM messages are not sent by this demo.

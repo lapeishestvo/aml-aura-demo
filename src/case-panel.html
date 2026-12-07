@@ -11,12 +11,25 @@
         @for (checked of item().form.checks; track $index) {
           <label auraCell size="m" class="action-control" twClass="outline-none">
             <span auraCellStart><input auraCheckbox type="checkbox" size="m" [checked]="checked" (change)="changeCheck($index, $any($event.target).checked)"></span>
-            <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ initial() ? ($index === 0 ? 'Check the alert' : 'Decide how to proceed with the case') : ('Point ' + ($index + 1)) }}</span></span></span>
+            <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ checklistLabels()[$index] }}</span></span></span>
           </label>
         }
       </div></div>
       @if (requesting()) {
-        <div class="request-fieldset" [class.compliance-request]="item().role === 'Compliance officer'"><div class="request-placeholder"><p>Document request form<br>TBD</p></div></div>
+        <h3 class="decision-title">Request</h3>
+        <div class="request-fields">
+          @for (document of item().form.requestedDocuments; track $index; let index = $index) {
+            <div class="document-request-row">
+              <aml-document-selector [value]="document" [context]="item().id" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
+              @if (item().form.requestedDocuments.length > 1) {
+                <button auraButton appearance="secondary" size="m" type="button" class="remove-request-document" [attr.aria-label]="'Remove document ' + (index + 1)" (click)="removeDocument(index)"><img src="assets/document-remove.svg" width="20" height="20" alt=""></button>
+              }
+            </div>
+          }
+          <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
+        </div>
+        <h3 class="decision-title">Follow-up</h3>
+        <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
         <h3 class="decision-title">Decision</h3>
         <div class="decision-fields">
@@ -113,7 +126,7 @@
             </section>
           </ng-template>
         } @else {
-          <button auraButton appearance="primary" size="l" type="submit">{{ buttonLabel() }}</button>
+          <button auraButton appearance="primary" [size]="requesting() ? 'm' : 'l'" [class.request-submit]="requesting()" type="submit">{{ buttonLabel() }}</button>
         }
       </footer>
     </form>

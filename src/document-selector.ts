@@ -1,0 +1,60 @@
+import { Component, computed, effect, input, output, signal, untracked, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
+import { AuraSelectComponent, AuraSelectComponents } from '@aura-ng/select-v2';
+import { AuraListboxComponents } from '@aura-ng/listbox';
+import { provideDropdownOptions } from '@aura-ng/dropdown';
+import { documentTypes, filterDocumentTypes, type DocumentType } from './document-types';
+
+@Component({
+  selector: 'aml-document-selector', standalone: true,
+  imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents],
+  providers: [provideDropdownOptions({classes:'document-select-popover', maxHeight:400, offset:8})],
+  template: `
+    <aura-form-field size="m" surface="primary" labelBehavior="float" class="document-select-field">
+      <aura-label>Document</aura-label>
+      <aura-select #select="auraSelect" [compareWith]="compareDocuments">
+        <input auraSelectInputTrigger [attr.aria-label]="label()" [displayWith]="displayDocument"
+          [ngModel]="selected()" [ngModelOptions]="{standalone:true}" (ngModelChange)="selectionChange.emit($event?.id || '')"
+          (queryChange)="query.set($event)">
+        <ul *auraPanel auraListbox class="document-options" aria-label="Document types">
+          @for (group of groups(); track group.name) {
+            <li auraOptGroup [label]="group.name" class="document-option-group">
+              <ul>
+                @for (doc of group.documents; track doc.id) {
+                  <li auraOption [value]="doc" class="document-option">
+                    <span class="document-option-text"><span class="document-option-name">{{ doc.name }}</span><span class="document-option-description">{{ doc.description }}</span></span>
+                  </li>
+                }
+              </ul>
+            </li>
+          } @empty { <li auraListboxEmpty role="status">No documents found</li> }
+        </ul>
+      </aura-select>
+      <img auraSuffix [src]="select.isOpen() ? 'assets/document-chevron-open.svg' : 'assets/document-chevron.svg'" width="20" height="20" alt="" class="document-select-chevron" (click)="$event.stopPropagation(); select.toggle()">
+    </aura-form-field>
+  `,
+})
+export class DocumentSelector {
+  readonly value = input('');
+  readonly excluded = input<readonly string[]>([]);
+  readonly context = input.required<string>();
+  readonly label = input('Document');
+  readonly selectionChange = output<string>();
+  readonly query = signal('');
+  readonly selected = computed(() => documentTypes.find(doc => doc.id === this.value()) || null);
+  readonly groups = computed(() => {
+    const documents = filterDocumentTypes(this.query(), this.excluded());
+    return [...new Set(documents.map(doc => doc.group))].map(name => ({name, documents:documents.filter(doc => doc.group === name)}));
+  });
+  readonly compareDocuments = (a: DocumentType | null, b: DocumentType | null) => a?.id === b?.id;
+  readonly displayDocument = (doc: DocumentType) => doc.name;
+  private readonly select = viewChild(AuraSelectComponent);
+  constructor() {
+    effect(() => {
+      this.context();
+      const select = this.select();
+      untracked(() => { select?.close(); this.query.set(''); });
+    });
+  }
+}
