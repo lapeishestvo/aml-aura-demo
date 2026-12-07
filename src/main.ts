@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
 import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError, type ReviewRole, type Person, type ReviewForm } from './case-model';
@@ -86,7 +87,7 @@ class PeopleList {
 
 @Component({
   selector: 'aml-root', standalone: true,
-  imports: [AuraCellComponents, AuraBadgeDirective, CheckDetails, PeopleList, DocumentsPage, ProductsPage, CasePanel, TransactionalProfilePage, RiskMatrixPage, GlobalSidebar],
+  imports: [AuraCellComponents, AuraBadgeDirective, CheckDetails, PeopleList, DocumentsPage, ProductsPage, CasePanel, TransactionalProfilePage, RiskMatrixPage, GlobalSidebar, CrmChat],
   templateUrl: './app.html',
 })
 class AmlApp {
@@ -104,7 +105,7 @@ class AmlApp {
     { id: 'case', label: 'Case' }, { id: 'company-profile', label: 'Company profile' },
     { id: 'documents', label: 'Documents' }, { id: 'products', label: 'Products' },
     { id: 'risk-matrix', label: 'Risk matrix' }, { id: 'transactional-profile', label: 'Transactional profile' },
-    { id: 'section-7', label: '' },
+    { id: 'crm-chat', label: 'CRM chat' },
   ];
   readonly mainInfo = computed(() => {
     const p = this.profile();
