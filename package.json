@@ -23,6 +23,7 @@
     "@aura-ng/icons": "^3.0.0",
     "@aura-core/tailwind": "^3.3.0",
     "class-variance-authority": "^0.7.0",
+    "pdfjs-dist": "5.4.624",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1",
     "@angular/cdk": "21.2.14",

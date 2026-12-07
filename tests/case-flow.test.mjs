@@ -10,7 +10,7 @@ execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',o
 const { createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
 const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(join(output, 'document-types.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
-const ready = (item, patch) => ({ ...item, form: { ...item.form, checks: [true,true], ...patch } });
+const ready = (item, patch) => ({ ...item, form: { ...item.form, checks: item.form.checks.map(() => true), ...patch } });
 
 test('Starting EDD-1 keeps case identity and profile, without changing other cases', () => {
   const cases = createCases();
@@ -391,7 +391,8 @@ test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', (
     assert.equal(result.profile,request.profile);
     assert.equal(result.edd,request.edd);
     assert.equal(result.status,'Waiting for documents');
-    assert.deepEqual(result.documentRequest,{documentTypes:['bank-statement','invoice']});
+    assert.deepEqual(result.documentRequest.documentTypes,['bank-statement','invoice']);
+    assert.ok(Date.parse(result.documentRequest.requestedAt));
     assert.equal(result.lastFollowUp,'Requested via CRM chat');
     assert.deepEqual(casesForRole([result],result.role),[]);
     draft.form.requestedDocuments.push('cfdi');
@@ -406,4 +407,35 @@ test('Request drafts stay separate between cases and the checklist is still requ
   assert.deepEqual(requests[1].form.requestedDocuments,['']);
   assert.ok(validationError(requests[0]));
   assert.equal(advanceCase(requests[0]),requests[0]);
+});
+
+test('A document assessment requires pages and a flagged assessment requires a catalog reason', () => {
+  const { recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const request = createCases()[1].documentRequest;
+  const documentId = request.documentTypes[0];
+  const pages = [{id:'page-1',name:'scan.png',image:new Blob(['test'])}];
+  const review = (status, pages, reason = '') => recordAssessment(request, {
+    documentId, assessment:{status, pages, reason, updated:'2026-12-07'},
+  });
+  for (const status of ['Provided', 'Accepted', 'Flagged']) assert.equal(review(status, [], 'Missing pages'), request);
+  assert.equal(review('Flagged', pages), request);
+  assert.equal(review('Flagged', pages, 'invalid'), request);
+  assert.equal(review('Flagged', pages, 'Missing pages').assessments[documentId].reason, 'Missing pages');
+  for (const status of ['Provided', 'Accepted']) assert.equal(review(status, pages).assessments[documentId].status,status);
+  assert.equal(request.assessments, undefined);
+});
+
+test('Replacement options come from this request and prevent self-reference and cycles', () => {
+  const { recordAssessment, replacementOptions } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const request = createCases()[1].documentRequest;
+  const [contract, invoice] = request.documentTypes;
+  const replace = (request, documentId, replacement) => recordAssessment(request, {
+    documentId, assessment:{status:'Replaced',replacement,updated:'2026-12-07'},
+  });
+  assert.deepEqual(replacementOptions(request, invoice), [contract]);
+  assert.equal(replace(request, invoice, invoice),request);
+  assert.equal(replace(request, invoice, 'tax-documents'),request);
+  const result = replace(request, invoice, contract);
+  assert.equal(result.assessments[invoice].replacement, contract);
+  assert.equal(replace(result, contract, invoice),result);
 });

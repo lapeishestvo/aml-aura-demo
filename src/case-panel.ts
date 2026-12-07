@@ -10,19 +10,22 @@ import { AuraSelectComponents } from '@aura-ng/select-v2';
 import { AuraListboxComponents } from '@aura-ng/listbox';
 import { AuraDropdownComponents, AuraDropdownDirective } from '@aura-ng/dropdown';
 import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
+import { RequestReview } from './request-review';
+import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { documentTypes } from './document-types';
 import { isCustomerCareCase, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector],
+  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
   readonly item = input.required<ReviewCase>();
   readonly error = input('');
   readonly formChange = output<Partial<ReviewForm>>();
+  readonly reviewChange = output<ReviewChange>();
   readonly submitted = output<void>();
   readonly fromCustomerCare = computed(() => isCustomerCareCase(this.item()));
   readonly transferring = computed(() => isTaskTransfer(this.item()));
@@ -70,7 +73,7 @@ export class CasePanel {
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
   readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
-  readonly checklistLabels = computed(() => this.requesting() ? ['Select necessary documents', 'Send request to the client in CRM chat'] : this.initial() ? ['Check the alert', 'Decide how to proceed with the case'] : ['Point 1', 'Point 2']);
+  readonly checklistLabels = computed(() => this.requesting() ? ['Select necessary documents', 'Send request to the client in CRM chat'] : this.documentsCheck() ? ['Find documents in CRM chat and download them', 'Upload documents to the case', 'Assess all documents, mark as replaced or contact the client'] : this.initial() ? ['Check the alert', 'Decide how to proceed with the case'] : ['Point 1', 'Point 2']);
   otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
   changeRequestedDocument(index: number, value: string): void {
     this.formChange.emit({requestedDocuments:this.item().form.requestedDocuments.map((doc, i) => i === index ? value : doc)});

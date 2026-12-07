@@ -1,0 +1,40 @@
+<section class="document-viewer" aria-label="Document pages">
+  @for (page of pages(); track page.id; let i = $index) {
+    <img #scan [src]="urls.get(page.id)" [alt]="'Page ' + (i + 1) + ', ' + page.name">
+  }
+</section>
+<nav class="page-previews" aria-label="Page thumbnails">
+  @for (page of pages(); track page.id; let i = $index) {
+    <div class="page-preview">
+      <button type="button" class="thumbnail-link" [attr.aria-label]="'Go to page ' + (i + 1)" (click)="scrollToPage(i)">
+        <img [src]="urls.get(page.id)" alt="">
+      </button>
+      <div class="page-actions">
+        <button type="button" [disabled]="i === 0" [attr.aria-label]="'Move page ' + (i+1) + ' up'" (click)="move(i,-1)"><img src="assets/document-chevron-open.svg" alt=""></button>
+        <button type="button" [disabled]="i === pages().length - 1" [attr.aria-label]="'Move page ' + (i+1) + ' down'" (click)="move(i,1)"><img src="assets/document-chevron.svg" alt=""></button>
+        <button type="button" [attr.aria-label]="'Delete page ' + (i+1)" (click)="remove(page.id)"><img src="assets/document-remove.svg" alt=""></button>
+      </div>
+    </div>
+  }
+  <button type="button" class="upload-page" [disabled]="loading()" aria-label="Upload pages" title="Upload pages" (click)="files.click()"><img src="assets/document-add.svg" alt="" width="20" height="20"></button>
+  <input #files type="file" multiple hidden accept="image/*,application/pdf,.pdf" (change)="upload(files)">
+</nav>
+<section class="assessment-drawer">
+  <header><div><h2 auraModalAriaLabel>{{ doc.name }}</h2><p>{{ doc.description }}</p></div>
+    <button auraButton appearance="tertiary" type="button" size="s" aria-label="Close" (click)="ctx.close()"><img src="assets/7260-57657-imgStrokeCloseSmall.svg" alt="" width="20" height="20"></button>
+  </header>
+  <div class="assessment-fields">
+    <div class="control-group horizontal" role="radiogroup" aria-label="Document assessment">
+      @for (choice of choices; track choice.value) {
+        <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="verdict() === choice.value ? '' : null">
+          <span auraCellStart><input auraRadioButton size="m" type="radio" name="assessment" [checked]="verdict() === choice.value" (change)="verdict.set(choice.value)"></span>
+          <span auraCellText><span auraCellTitle>{{ choice.label }}</span></span>
+        </label>
+      }
+    </div>
+    @if (verdict() === 'Flagged') { <aml-document-selector [flag]="true" label="Flag" [context]="doc.id" [value]="reason()" (selectionChange)="reason.set($event)" /> }
+    @if (loading()) { <p role="status">Loading pages…</p> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+  </div>
+  <footer><button auraButton type="button" appearance="secondary" size="m" (click)="ctx.close()">Cancel</button><button auraButton type="button" appearance="primary" size="m" [disabled]="!canSave()" (click)="save()">Save</button></footer>
+</section>

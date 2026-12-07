@@ -60,7 +60,7 @@
         } @else { <div class="workspace-tile"></div> }
       </section>
     </section>
-    <aside class="case-island" aria-label="Case panel"><aml-case-panel [item]="selectedCase" [error]="panelError()" (formChange)="updateForm($event)" (submitted)="submitCase()" /></aside>
+    <aside class="case-island" aria-label="Case panel"><aml-case-panel [item]="selectedCase" [error]="panelError()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (submitted)="submitCase()" /></aside>
   </div>
 </main>
 

@@ -4,7 +4,11 @@ import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraSelectComponent, AuraSelectComponents } from '@aura-ng/select-v2';
 import { AuraListboxComponents } from '@aura-ng/listbox';
 import { provideDropdownOptions } from '@aura-ng/dropdown';
-import { documentTypes, filterDocumentTypes, type DocumentType } from './document-types';
+import { documentTypes, filterDocumentTypes } from './document-types';
+import { flagReasons } from './flag-reasons';
+
+interface SelectOption { id: string; name: string; description: string; group: string; }
+const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
 
 @Component({
   selector: 'aml-document-selector', standalone: true,
@@ -12,12 +16,12 @@ import { documentTypes, filterDocumentTypes, type DocumentType } from './documen
   providers: [provideDropdownOptions({classes:'document-select-popover', maxHeight:400, offset:8})],
   template: `
     <aura-form-field size="m" surface="primary" labelBehavior="float" class="document-select-field">
-      <aura-label>Document</aura-label>
+      <aura-label>{{ flag() ? 'Flag' : 'Document' }}</aura-label>
       <aura-select #select="auraSelect" [compareWith]="compareDocuments">
         <input auraSelectInputTrigger [attr.aria-label]="label()" [displayWith]="displayDocument"
           [ngModel]="selected()" [ngModelOptions]="{standalone:true}" (ngModelChange)="selectionChange.emit($event?.id || '')"
           (queryChange)="query.set($event)">
-        <ul *auraPanel auraListbox class="document-options" aria-label="Document types">
+        <ul *auraPanel auraListbox class="document-options" [attr.aria-label]="flag() ? 'Flag reasons' : 'Document types'">
           @for (group of groups(); track group.name) {
             <li auraOptGroup [label]="group.name" class="document-option-group">
               <ul>
@@ -28,7 +32,7 @@ import { documentTypes, filterDocumentTypes, type DocumentType } from './documen
                 }
               </ul>
             </li>
-          } @empty { <li auraListboxEmpty role="status">No documents found</li> }
+          } @empty { <li auraListboxEmpty role="status">{{ flag() ? 'No reasons found' : 'No documents found' }}</li> }
         </ul>
       </aura-select>
       <img auraSuffix [src]="select.isOpen() ? 'assets/document-chevron-open.svg' : 'assets/document-chevron.svg'" width="20" height="20" alt="" class="document-select-chevron" (click)="$event.stopPropagation(); select.toggle()">
@@ -36,19 +40,21 @@ import { documentTypes, filterDocumentTypes, type DocumentType } from './documen
   `,
 })
 export class DocumentSelector {
+  readonly flag = input(false);
   readonly value = input('');
   readonly excluded = input<readonly string[]>([]);
   readonly context = input.required<string>();
   readonly label = input('Document');
   readonly selectionChange = output<string>();
   readonly query = signal('');
-  readonly selected = computed(() => documentTypes.find(doc => doc.id === this.value()) || null);
+  readonly selected = computed(() => (this.flag() ? flags : documentTypes).find(doc => doc.id === this.value()) || null);
   readonly groups = computed(() => {
-    const documents = filterDocumentTypes(this.query(), this.excluded());
+    const words = this.query().toLowerCase().trim().split(/\s+/);
+    const documents = this.flag() ? flags.filter(f => words.every(w => (f.group + ' ' + f.name + ' ' + f.description).toLowerCase().includes(w))) : filterDocumentTypes(this.query(), this.excluded());
     return [...new Set(documents.map(doc => doc.group))].map(name => ({name, documents:documents.filter(doc => doc.group === name)}));
   });
-  readonly compareDocuments = (a: DocumentType | null, b: DocumentType | null) => a?.id === b?.id;
-  readonly displayDocument = (doc: DocumentType) => doc.name;
+  readonly compareDocuments = (a: SelectOption | null, b: SelectOption | null) => a?.id === b?.id;
+  readonly displayDocument = (doc: SelectOption) => doc.name;
   private readonly select = viewChild(AuraSelectComponent);
   constructor() {
     effect(() => {
