@@ -11,7 +11,7 @@ export interface ReviewForm { checks: boolean[]; decision: Decision; next: '' | 
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
-export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
 export function emptyForm(): ReviewForm { return { checks: [false, false], decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isCustomerCareCase(item: ReviewCase): boolean { return item.role === 'Analyst' && item.source === 'Customer Care' && item.status === 'Documents check'; }
@@ -57,6 +57,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   let report = item.report;
   let transfer = item.transfer;
   let documentRequest = item.documentRequest;
+  let previousDocumentRequests = item.previousDocumentRequests;
   if (isTaskTransfer(item)) {
     status = 'Transferred';
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
@@ -82,6 +83,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   }
   else if (item.status === 'Documents request') {
     status = 'Waiting for documents';
+    if (documentRequest) previousDocumentRequests = [...previousDocumentRequests ?? [], documentRequest];
     documentRequest = { documentTypes: [...form.requestedDocuments], requestedAt: new Date().toISOString() };
   }
   else if (item.status === 'Documents check' && form.documents === 'missing') { status = 'Waiting for documents'; resolution = 'Reminder recorded — send it via CRM chat'; }
@@ -90,7 +92,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
-  return { ...item, status, edd, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, form: emptyForm() };
+  return { ...item, status, edd, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};

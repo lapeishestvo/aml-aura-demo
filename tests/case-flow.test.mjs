@@ -439,3 +439,15 @@ test('Replacement options come from this request and prevent self-reference and 
   assert.equal(result.assessments[invoice].replacement, contract);
   assert.equal(replace(result, contract, invoice),result);
 });
+
+test('A subsequent document request retains the previous request and its reviewed pages in the case', () => {
+  const item = createCases()[1];
+  const page = {id:'p1', name:'invoice.png', image:new Blob(['scan'])};
+  const previous = {...item.documentRequest, assessments:{invoice:{status:'Provided', pages:[page], reason:'', updated:'2026-12-07'}}};
+  const request = advanceCase(ready({...item, documentRequest:previous}, {documents:'provided', decision:'edd2'}));
+  const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
+  assert.equal(next.previousDocumentRequests[0], previous);
+  assert.equal(next.previousDocumentRequests[0].assessments.invoice.pages[0], page);
+  assert.deepEqual(next.documentRequest.documentTypes, ['invoice']);
+  assert.equal(next.documentRequest.assessments, undefined);
+});

@@ -53,7 +53,9 @@
             <aml-check-details />
             @if (reportNotice()) { <p class="demo-notice report-notice" role="status">The external report is not connected in this demo.</p> }
           </section>
-        } @else if (active() === 'documents') { <aml-documents [supportingDocuments]="selectedCase.profile.supportingDocuments" />
+        } @else if (active() === 'documents') {
+          <aml-documents [supportingDocuments]="selectedCase.profile.supportingDocuments" [request]="selectedCase.documentRequest"
+            [previousRequests]="selectedCase.previousDocumentRequests ?? []" (reviewChange)="updateReview(selectedCase.id, $event.change, $event.previousIndex)" />
         } @else if (active() === 'products') { <aml-products [businessAccounts]="selectedCase.profile.accounts" [apartadoAccounts]="selectedCase.profile.apartado" />
         } @else if (active() === 'risk-matrix') { <aml-risk-matrix />
         } @else if (active() === 'transactional-profile') { <aml-transactional-profile />

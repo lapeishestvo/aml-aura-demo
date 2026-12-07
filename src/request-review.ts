@@ -12,7 +12,6 @@ import { DocumentEditor, type EditorData } from './document-editor';
   selector:'aml-request-review', standalone:true,
   imports:[DatePipe, AuraButtonComponent, AuraDropdownComponents, AuraActiveZoneDirective],
   template: `
-    <h3 class="decision-title">Request</h3>
     <section class="review-rows" aria-label="Requested documents">
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
@@ -44,7 +43,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
                   aria-haspopup="true" [attr.aria-expanded]="menu.open()"
                   (click)="menu.content.set(options); menu.open.set(!menu.open())"
                   (opened)="menu.contentElement?.querySelector('button')?.focus()"
-                  (auraActiveZoneChange)="!$event && menu.open.set(false)">Replaced <img src="assets/document-chevron.svg" width="16" height="16" alt=""></button>
+                  (auraActiveZoneChange)="!$event && menu.open.set(false)">{{ replacementLabel() }} <img src="assets/document-chevron.svg" width="16" height="16" alt=""></button>
                 <ng-template #options>
                   @for (id of row.options; track id) {
                     <button type="button" (click)="replace(row.doc.id, id); menu.open.set(false)">{{ name(id) }}</button>
@@ -59,6 +58,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
+  readonly replacementLabel = input('Replaced');
   readonly changeReview = output<ReviewChange>();
   private readonly modal = inject(AuraModalService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));

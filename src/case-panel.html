@@ -32,7 +32,10 @@
         <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
         @if (documentsCheck() || complianceDocumentsReview()) {
-          @if (item().documentRequest; as request) { <aml-request-review [request]="request" (changeReview)="reviewChange.emit($event)" /> }
+          @if (item().documentRequest; as request) {
+            <h3 class="decision-title">Request</h3>
+            <aml-request-review [request]="request" (changeReview)="reviewChange.emit($event)" />
+          }
         }
         <h3 class="decision-title">Decision</h3>
         <div class="decision-fields">

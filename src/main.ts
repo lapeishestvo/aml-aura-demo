@@ -131,9 +131,16 @@ class AmlApp {
     this.cases.update(items => items.map(item => item.id === current.id ? { ...item, form: { ...item.form, ...patch } } : item));
     this.panelError.set('');
   }
-  updateReview(id: string, change: ReviewChange): void {
-    this.cases.update(items => items.map(item => item.id === id && item.documentRequest
-      ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item));
+  updateReview(id: string, change: ReviewChange, previousIndex?: number): void {
+    this.cases.update(items => items.map(item => {
+      if (item.id !== id) return item;
+      if (previousIndex !== undefined) {
+        const previousDocumentRequests = item.previousDocumentRequests?.map((request, i) =>
+          i === previousIndex ? recordAssessment(request, change) : request);
+        return {...item, previousDocumentRequests};
+      }
+      return item.documentRequest ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item;
+    }));
   }
   submitCase(): void {
     const item = this.currentCase();
