@@ -305,15 +305,19 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 .review-rows { display: grid; gap: 4px; padding: 8px 16px 20px; }
 .review-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; }
 .review-row > img { flex: none; }
-.review-summary { flex: 1; min-width: 0; }
-.review-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 15px; line-height: 20px; }
-.review-date { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }
+.review-summary { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+.review-summary.with-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 20px auto; column-gap: 8px; }
+.review-summary.with-detail .review-badge { place-self: center end; }
+.review-name { font-size: 15px; line-height: 20px; }
+.review-summary.with-detail .review-name, .review-row:has(> .review-badge) .review-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.review-date, .review-detail { color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }
+.review-detail { text-align: right; overflow-wrap: anywhere; }
 .review-actions, .replacement-trigger > div { display: flex; align-items: center; gap: 4px; }
 .review-actions { gap: 10px; }
 .replacement-menu { width: 240px; background: white; border-radius: 12px; padding: 4px; box-shadow: 0 3px 27px #202f4e24; }
 .replacement-menu button { width: 100%; min-height: 48px; padding: 8px 16px; border-radius: 12px; text-align: left; cursor: pointer; }
 .replacement-menu button:is(:hover,:focus-visible) { background: var(--color-bg-neutral-secondary); }
-.review-badge { border: 1px solid transparent; border-radius: 8px; padding: 0 6px; min-height: 24px; line-height: 20px; cursor: pointer; }
+.review-badge { flex: none; border: 1px solid transparent; border-radius: 8px; padding: 0 8px; height: 24px; line-height: 20px; cursor: pointer; }
 .review-badge[data-status="Accepted"] { background: #e1fae9; border-color: #c4f5d4; color: var(--color-tig-success-primary); }
 .review-badge[data-status="Provided"] { background: var(--color-bg-neutral-secondary); }
 .review-badge[data-status="Replaced"] { background: white; border-color: var(--color-border-neutral-subtle); }

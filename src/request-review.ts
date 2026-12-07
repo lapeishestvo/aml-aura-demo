@@ -17,21 +17,18 @@ import { DocumentEditor, type EditorData } from './document-editor';
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
           <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
-          <div class="review-summary">
-            <div class="review-name">{{ row.doc.name }}
-              @if (row.assessment; as a) {
-                @if (a.status === 'Replaced' || a.status === 'Flagged') {
-                  <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
-                }
+          <div class="review-summary" [class.with-detail]="row.assessment?.status === 'Replaced' || row.assessment?.status === 'Flagged'">
+            <div class="review-name" [title]="row.doc.name">{{ row.doc.name }}</div>
+            @if (row.assessment; as a) {
+              @if (a.status === 'Replaced' || a.status === 'Flagged') {
+                <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
               }
-            </div>
-            <div class="review-date">
-              @if (row.assessment; as a) {
-                {{ a.updated | date:'MMMM d':'':'en-US' }}
-                @if (a.status === 'Replaced') { <span>by {{ name(a.replacement) }}</span> }
-                @if (a.status === 'Flagged') { <span>{{ a.reason }}</span> }
-              } @else { Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }} }
-            </div>
+              <div class="review-date">{{ a.updated | date:'MMMM d':'':'en-US' }}</div>
+              @if (a.status === 'Replaced') { <div class="review-detail">by {{ name(a.replacement) }}</div> }
+              @if (a.status === 'Flagged') { <div class="review-detail">{{ a.reason }}</div> }
+            } @else {
+              <div class="review-date">Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }}</div>
+            }
           </div>
           @if (row.assessment; as a) {
             @if (a.status === 'Accepted' || a.status === 'Provided') {
