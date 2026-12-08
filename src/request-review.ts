@@ -33,9 +33,9 @@ import { DocumentEditor, type EditorData } from './document-editor';
           @if (row.assessment; as a) {
             @if (a.status === 'Not required') {
               @if (mode() === 'summary') {
-                <span auraBadge appearance="neutral" surface="tertiary" size="m" twClass="shrink-0 px-2">{{ a.status }}</span>
+                <span auraBadge appearance="neutral" surface="tertiary" size="m" class="document-status-tag"><span>{{ a.status }}</span></span>
               } @else {
-                <button type="button" auraBadge appearance="neutral" surface="tertiary" size="m" twClass="shrink-0 cursor-pointer px-2" (click)="edit(row.doc)">{{ a.status }}</button>
+                <button type="button" auraBadge appearance="neutral" surface="tertiary" size="m" class="document-status-tag" (click)="edit(row.doc)"><span>{{ a.status }}</span></button>
               }
             } @else if (mode() === 'summary') {
               <span class="review-badge historical-status" [attr.data-status]="a.status">{{ a.status }}</span>

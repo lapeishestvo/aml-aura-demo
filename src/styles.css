@@ -315,6 +315,9 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 .review-actions { display: flex; align-items: center; gap: 10px; }
 .review-badge { flex: none; border: 1px solid transparent; border-radius: 8px; padding: 0 8px; height: 24px; line-height: 20px; cursor: pointer; }
 .review-badge[data-status="Accepted"] { background: #e1fae9; border-color: #c4f5d4; color: var(--color-tig-success-primary); }
+.document-status-tag { flex-shrink: 0; }
+.document-status-tag > span { padding-inline: 4px; }
+button.document-status-tag { cursor: pointer; }
 .review-badge.historical-status { cursor: default; display: inline-flex; align-items: center; }
 .review-badge[data-status="Provided"] { background: var(--color-bg-neutral-secondary); }
 .review-badge[data-status="Flagged"] { background: #ffeded; border-color: #febebe; color: var(--color-tig-error-primary); }
