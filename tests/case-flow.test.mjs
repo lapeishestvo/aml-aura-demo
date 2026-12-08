@@ -12,6 +12,8 @@ const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(jo
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
 
+const confirmReceipt = item => advanceCase(ready(item,{documents:'provided'}));
+
 test('Starting EDD-1 keeps case identity and profile, without changing other cases', () => {
   const cases = createCases();
   const item = ready(cases[0], { decision:'true-positive', next:'edd1', followUp:'Verify source of funds' });
@@ -38,7 +40,7 @@ test('False positive closes the initial case; escalation retains the intended re
   assert.equal(result.status,'Escalated'); assert.equal(result.resolution,'Escalated to Compliance officer');
 });
 test('Documents review supports closure, clarification, EDD-2, and escalation', () => {
-  const item = ready(createCases()[1], {documents:'provided'});
+  const item = confirmReceipt(createCases()[1]);
   assert.equal(advanceCase(ready(item,{decision:'not-suspicious'})).status,'Closed');
   assert.equal(advanceCase(ready(item,{decision:'clarification'})).status,'Waiting for clarification');
   const edd2 = advanceCase(ready(item,{decision:'edd2'}));
@@ -48,14 +50,20 @@ test('Documents review supports closure, clarification, EDD-2, and escalation', 
 test('Documents check requires a document choice and records a reminder for missing documents', () => {
   const item = createCases()[1];
   assert.match(validationError(ready(item,{})), /whether the client provided/);
-  assert.ok(validationError(ready(item,{documents:'provided'})));
+  const review = confirmReceipt(item);
+  assert.equal(review.status,'Info review');
+  assert.equal(review.id,item.id);
+  assert.equal(review.documentRequest,item.documentRequest);
+  assert.ok(validationError(review));
+  for (const documents of ['relevant','irrelevant']) assert.ok(validationError(ready(item,{documents})));
+  assert.ok(validationError(ready(item,{documents:'provided', decision:'edd2'})));
   const missing = ready(item,{documents:'missing',followUp:'Reminder sent via CRM chat'});
   const result = advanceCase(missing);
   assert.equal(result.id,item.id);
   assert.equal(result.status,'Waiting for documents');
   assert.equal(result.lastFollowUp,'Reminder sent via CRM chat');
   assert.ok(validationError(ready(item,{documents:'missing',decision:'clarification'})));
-  const request = advanceCase(ready(item,{documents:'provided',decision:'edd2'}));
+  const request = advanceCase(ready(review,{decision:'edd2'}));
   assert.equal(advanceCase(ready(request,{requestedDocuments:['bank-statement']})).status,'Waiting for documents');
 });
 test('The three cases have separate clients and drafts', () => {
@@ -66,19 +74,22 @@ test('The three cases have separate clients and drafts', () => {
   assert.equal(cases[1].profile.supportingDocuments.length,3);
 });
 
-test('EDD-3 sends provided documents directly to compliance and retains the case identity', () => {
+test('EDD-3 keeps the case for upload before sending it to compliance', () => {
   const item = createCases()[2];
   assert.equal(item.edd,3);
   assert.ok(validationError(ready(item,{})));
   const provided = ready(item,{documents:'provided',followUp:'Documents attached to the case'});
   assert.equal(validationError(provided),'');
-  const result = advanceCase(provided);
+  const review = advanceCase(provided);
+  assert.equal(review.status,'Info review');
+  assert.equal(review.lastFollowUp,'Documents attached to the case');
+  const result = advanceCase(ready(review,{followUp:'Reviewed for compliance'}));
   assert.equal(result.id,item.id);
   assert.equal(result.profile,item.profile);
   assert.equal(result.edd,3);
   assert.equal(result.status,'Escalated');
   assert.equal(result.resolution,'Sent to the compliance officer');
-  assert.equal(result.lastFollowUp,'Documents attached to the case');
+  assert.equal(result.lastFollowUp,'Reviewed for compliance');
   assert.equal(advanceCase(ready(item,{documents:'missing'})).status,'Waiting for documents');
   assert.ok(validationError(ready(item,{documents:'provided',decision:'edd2'})));
   assert.equal(createCases()[1].edd,1);
@@ -251,9 +262,11 @@ test('Completing analyst cases removes them in turn and leaves an empty queue', 
   };
   complete(analyst[0].id,{decision:'false-positive'});
   assert.deepEqual(casesForRole(items,'Analyst').map(item=>item.id),[analyst[1].id,analyst[2].id]);
-  complete(analyst[1].id,{documents:'provided',decision:'clarification'});
+  complete(analyst[1].id,{documents:'provided'});
+  complete(analyst[1].id,{decision:'clarification'});
   assert.deepEqual(casesForRole(items,'Analyst').map(item=>item.id),[analyst[2].id]);
   complete(analyst[2].id,{documents:'provided'});
+  complete(analyst[2].id,{});
   assert.deepEqual(casesForRole(items,'Analyst'),[]);
   for (const role of ['Manager','Compliance officer','CCC']) assert.deepEqual(casesForRole(items,role),casesForRole(otherRoles,role));
   // Switching roles does not restore completed analyst cases.
@@ -275,7 +288,7 @@ test('Analyst escalation and no-longer-suspicious closure remove the selected ca
   const escalated = advanceCase(ready(cases[0],{decision:'true-positive',next:'escalate',escalateTo:'Manager'}));
   assert.equal(escalated.status,'Escalated');
   assert.deepEqual(casesForRole([escalated,...cases.slice(1)],'Analyst'),cases.slice(1));
-  const closed = advanceCase(ready(cases[1],{documents:'provided',decision:'not-suspicious'}));
+  const closed = advanceCase(ready(confirmReceipt(cases[1]),{decision:'not-suspicious'}));
   assert.equal(closed.status,'Closed');
   assert.deepEqual(casesForRole([closed],'Analyst'),[]);
 });
@@ -381,7 +394,7 @@ test('Document search finds English names, descriptions and Spanish terms withou
 test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', () => {
   const requests = [
     advanceCase(ready(createCases()[0],{decision:'true-positive',next:'edd1'})),
-    advanceCase(ready(createCases()[1],{documents:'provided',decision:'edd2'})),
+    advanceCase(ready(confirmReceipt(createCases()[1]),{decision:'edd2'})),
     advanceCase(ready(createComplianceCase(),{decision:'edd3'})),
   ];
   for (const request of requests) {
@@ -451,7 +464,7 @@ test('A subsequent document request retains the previous request and its reviewe
   const item = createCases()[1];
   const page = {id:'p1', name:'invoice.png', image:new Blob(['scan'])};
   const previous = {...item.documentRequest, assessments:{invoice:{status:'Provided', pages:[page], reason:'', updated:'2026-12-07'}}};
-  const request = advanceCase(ready({...item, documentRequest:previous}, {documents:'provided', decision:'edd2'}));
+  const request = advanceCase(ready(confirmReceipt({...item, documentRequest:previous}), {decision:'edd2'}));
   const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
   assert.equal(next.previousDocumentRequests[0], previous);
   assert.equal(next.previousDocumentRequests[0].assessments.invoice.pages[0], page);
@@ -495,7 +508,7 @@ test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout
   const review = advanceCase(ready(task,{documents:'relevant'}));
   assert.equal(review.status, 'Info review');
   assert.deepEqual(edd1Requests(review), [first]);
-  const draft = advanceCase(ready(createCases()[1], {documents:'provided', decision:'edd2'}));
+  const draft = advanceCase(ready(confirmReceipt(createCases()[1]), {decision:'edd2'}));
   assert.deepEqual(edd1Requests(draft), [draft.documentRequest]);
   const sent = advanceCase(ready(draft, {requestedDocuments:['cfdi']}));
   assert.equal(sent.documentRequest.edd, 2);

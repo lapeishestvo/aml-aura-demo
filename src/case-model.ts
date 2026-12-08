@@ -47,10 +47,8 @@ export function validationError(item: ReviewCase): string {
   }
   if (item.status === 'Info review' && item.edd === 3) return item.form.decision ? 'Send the case to the compliance officer.' : '';
   if (item.status === 'Documents check') {
-    if (item.edd === 3 && item.form.decision) return 'Select whether the client provided documents.';
-    if (!item.form.documents) return 'Select whether the client provided documents.';
-    if (item.edd === 3) return '';
-    if (item.form.documents === 'missing') return item.form.decision ? 'Select how to proceed with the case.' : '';
+    if (!['provided', 'missing'].includes(item.form.documents)) return 'Select whether the client provided documents.';
+    return item.form.decision ? 'Complete the documents check before choosing a case decision.' : '';
   }
   const allowed: Decision[] = item.status === 'Initial review' ? ['true-positive', 'false-positive'] : ['not-suspicious', 'clarification', 'edd2', 'escalate'];
   if (!allowed.includes(item.form.decision) || (item.form.decision === 'true-positive' && !item.form.next)) return 'Select how to proceed with the case.';
@@ -72,7 +70,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
     resolution = 'Transferred to ' + transfer.to;
   }
-  else if (item.status === 'Task review') status = 'Info review';
+  else if (item.status === 'Task review' || (item.status === 'Documents check' && form.documents === 'provided')) status = 'Info review';
   else if (item.status === 'CCC review') {
     status = 'Closed';
     resolution = form.decision === 'suspicious-report' ? 'Closed as suspicious and report recorded' : 'Client is no longer suspicious';
@@ -100,7 +98,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
       : {edd, documentTypes: [...form.requestedDocuments], typology: form.typology || undefined, requestedAt};
   }
   else if (item.status === 'Documents check' && form.documents === 'missing') { status = 'Waiting for documents'; resolution = 'Reminder recorded — send it via CRM chat'; }
-  else if (item.edd === 3 && (item.status === 'Info review' || (item.status === 'Documents check' && form.documents === 'provided'))) { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
+  else if (item.edd === 3 && item.status === 'Info review') { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
   else if (isEscalation(form)) { status = 'Escalated'; resolution = 'Escalated to ' + form.escalateTo; }
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }

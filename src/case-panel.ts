@@ -93,8 +93,7 @@ export class CasePanel {
   readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
   readonly escalating = computed(() => isEscalation(this.item().form));
   readonly documentsCheck = computed(() => this.item().status === 'Documents check');
-  readonly finalDocumentsCheck = computed(() => (this.documentsCheck() || this.infoReview()) && this.item().edd === 3);
-  readonly relevantDocuments = computed(() => this.infoReview() || (this.documentsCheck() && this.item().form.documents === 'provided'));
+  readonly finalDocumentsCheck = computed(() => this.infoReview() && this.item().edd === 3);
   readonly documentChoices = computed(() => this.taskReview() ? [
     { value: 'relevant' as const, label: this.item().edd === 2 ? 'The client provided relevant documents' : 'The client provided relevant information' },
     { value: 'irrelevant' as const, label: this.item().edd === 2 ? 'Documents are irrelevant to the case' : 'Task is irrelevant to the case' },
@@ -108,11 +107,11 @@ export class CasePanel {
     { value: 'edd2' as Decision, label: this.infoReview() ? 'Request additional info (EDD-2)' : 'Request additional documents (EDD-2)' },
     { value: 'escalate' as Decision, label: 'Escalate case' },
   ]);
-  readonly hint = computed(() => this.finalDocumentsCheck() && this.relevantDocuments()
+  readonly hint = computed(() => this.finalDocumentsCheck()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
     : this.documentsCheck() && this.item().form.documents === 'missing'
     ? 'Send the reminder via CRM chat'
-    : (this.infoReview() || this.documentsCheck()) && this.item().form.decision === 'clarification'
+    : this.infoReview() && this.item().form.decision === 'clarification'
       ? 'Ask the client for clarification via CRM chat' : '');
   readonly buttonLabel = computed(() => {
     const item = this.item();
@@ -126,7 +125,7 @@ export class CasePanel {
       return 'Continue';
     }
     if (this.manager()) return item.form.decision === 'de-escalate' ? 'De-escalate case' : item.form.decision === 'escalate-compliance' ? 'Escalate case' : 'Continue';
-    if (this.finalDocumentsCheck() && this.relevantDocuments()) return 'Send case to the compliance officer';
+    if (this.finalDocumentsCheck()) return 'Send case to the compliance officer';
     if (this.requesting()) return item.form.requestMode === 'text' ? 'Request information' : 'Request documents';
     if (this.escalating()) return 'Escalate case';
     if (item.form.decision === 'false-positive' || item.form.decision === 'not-suspicious') return 'Close case';
