@@ -19,22 +19,24 @@ import { DocumentEditor, type EditorData } from './document-editor';
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
           <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
-          <div class="review-summary" [class.with-detail]="row.assessment?.status === 'Replaced' || row.assessment?.status === 'Flagged'">
+          <div class="review-summary" [class.with-detail]="mode() !== 'summary' && (row.assessment?.status === 'Replaced' || row.assessment?.status === 'Flagged')">
             <div class="review-name" [title]="row.doc.name">{{ row.doc.name }}</div>
             @if (row.assessment; as a) {
-              @if (a.status === 'Replaced' || a.status === 'Flagged') {
-                <button type="button" [disabled]="mode() === 'summary'" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
+              @if (mode() !== 'summary' && (a.status === 'Replaced' || a.status === 'Flagged')) {
+                <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
               }
               <div class="review-date">{{ a.updated | date:'MMMM d':'':'en-US' }}</div>
-              @if (a.status === 'Replaced') { <div class="review-detail">by {{ name(a.replacement) }}</div> }
-              @if (a.status === 'Flagged' && a.reason) { <div class="review-detail">{{ a.reason }}</div> }
+              @if (mode() !== 'summary' && a.status === 'Replaced') { <div class="review-detail">by {{ name(a.replacement) }}</div> }
+              @if (mode() !== 'summary' && a.status === 'Flagged' && a.reason) { <div class="review-detail">{{ a.reason }}</div> }
             } @else {
               <div class="review-date">Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }}</div>
             }
           </div>
           @if (row.assessment; as a) {
-            @if (a.status === 'Accepted' || a.status === 'Provided' || a.status === 'Not required') {
-              <button type="button" [disabled]="mode() === 'summary'" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
+            @if (mode() === 'summary') {
+              <span class="review-badge historical-status" [attr.data-status]="a.status">{{ a.status }}</span>
+            } @else if (a.status === 'Accepted' || a.status === 'Provided' || a.status === 'Not required') {
+              <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
             }
           } @else if (mode() !== 'summary') {
             <div class="review-actions">

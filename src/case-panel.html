@@ -7,8 +7,14 @@
     </div>
   } @else {
     <form (ngSubmit)="submitted.emit()" novalidate>
+      @if (firstRequests().length) {
+        <h3 class="decision-title">EDD-1 request</h3>
+        @for (previous of firstRequests(); track previous) {
+          <aml-request-review [request]="previous" mode="summary" />
+        }
+      }
       @if (requesting()) {
-        <h3 class="decision-title">Request</h3>
+        <h3 class="decision-title">{{ item().edd === 2 ? 'EDD-2 request' : 'Request' }}</h3>
         <div class="request-fields">
           <div class="control-group horizontal" role="radiogroup" aria-label="Request type">
             @for (mode of ['documents', 'text']; track mode) {
@@ -46,7 +52,7 @@
       } @else {
         @if (taskReview() || infoReview() || documentsCheck() || complianceDocumentsReview()) {
           @if (item().documentRequest; as request) {
-            <h3 class="decision-title">{{ taskReview() || infoReview() ? 'EDD-' + item().edd + ' request' : 'Request' }}</h3>
+            <h3 class="decision-title">{{ taskReview() || infoReview() || item().edd === 2 ? 'EDD-' + item().edd + ' request' : 'Request' }}</h3>
             <aml-request-review [request]="request" [mode]="taskReview() ? 'summary' : infoReview() ? 'upload' : 'standard'" (changeReview)="reviewChange.emit($event)" />
           }
         }

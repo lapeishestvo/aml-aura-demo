@@ -9,6 +9,7 @@ export type Assessment =
   | { status: 'Not required'; updated: string }
   | { status: 'Replaced'; replacement: string; updated: string };
 export interface DocumentRequest {
+  edd?: number;
   typology?: CaseTypology;
   requestText?: string;
   documentTypes: string[];

@@ -280,16 +280,16 @@ test('Analyst escalation and no-longer-suspicious closure remove the selected ca
   assert.deepEqual(casesForRole([closed],'Analyst'),[]);
 });
 
-test('Analyst queue includes five independent cases with two received from Customer Care', () => {
+test('Analyst queue includes six independent cases with three received from Customer Care', () => {
   const original = createCases();
   const added = createCustomerCareCases();
-  assert.equal(added.length,2);
-  assert.deepEqual(added.map(item=>item.edd),[1,3]);
+  assert.equal(added.length,3);
+  assert.deepEqual(added.map(item=>item.edd),[1,3,2]);
   assert.ok(added.every(item=>item.source === 'Customer Care' && item.role === 'Analyst' && item.status === 'Task review'));
   const all = [...original,...added];
-  assert.equal(new Set(all.map(item=>item.id)).size,5);
-  assert.equal(new Set(all.map(item=>item.profile.companyId)).size,5);
-  assert.equal(casesForRole(all,'Analyst').length,5);
+  assert.equal(new Set(all.map(item=>item.id)).size,6);
+  assert.equal(new Set(all.map(item=>item.profile.companyId)).size,6);
+  assert.equal(casesForRole(all,'Analyst').length,6);
   added[0].form.followUp = 'Check the uploaded file';
   assert.equal(added[1].form.followUp,'');
   assert.equal(original[0].form.followUp,'');
@@ -484,4 +484,22 @@ test('PYME typologies resolve to editable unique catalog documents', () => {
   assert.equal(sent.requestText,'Explain this payment');
   assert.deepEqual(sent.documentTypes,[]);
   assert.equal(sent.typology, undefined);
+});
+
+test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout review', () => {
+  const { edd1Requests } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const task = createCustomerCareCases().find(item => item.edd === 2);
+  const [first] = edd1Requests(task);
+  assert.equal(first.assessments.cfdi.status, 'Flagged');
+  assert.deepEqual(task.documentRequest.documentTypes, ['cfdi']);
+  assert.equal(task.documentRequest.assessments, undefined);
+  const review = advanceCase(ready(task,{documents:'relevant'}));
+  assert.equal(review.status, 'Info review');
+  assert.deepEqual(edd1Requests(review), [first]);
+  const draft = advanceCase(ready(createCases()[1], {documents:'provided', decision:'edd2'}));
+  assert.deepEqual(edd1Requests(draft), [draft.documentRequest]);
+  const sent = advanceCase(ready(draft, {requestedDocuments:['cfdi']}));
+  assert.equal(sent.documentRequest.edd, 2);
+  assert.deepEqual(edd1Requests(sent), [draft.documentRequest]);
+  assert.deepEqual(edd1Requests({...sent, edd:3}), []);
 });
