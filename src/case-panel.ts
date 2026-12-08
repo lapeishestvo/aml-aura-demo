@@ -2,7 +2,6 @@ import { Component, computed, effect, input, output, untracked, viewChild, type 
 import { FormsModule } from '@angular/forms';
 import { AuraCellComponents } from '@aura-ng/cell';
 import { AuraButtonComponent } from '@aura-ng/button';
-import { AuraCheckboxComponent } from '@aura-ng/checkbox';
 import { AuraRadioButtonDirective } from '@aura-ng/radio-button';
 import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraInputComponents } from '@aura-ng/input-v2';
@@ -18,7 +17,7 @@ import { isCustomerCareCase, isTaskTransfer, validationError, isEscalation, type
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraCheckboxComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
+  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
@@ -73,7 +72,6 @@ export class CasePanel {
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
   readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
-  readonly checklistLabels = computed(() => this.requesting() ? ['Select necessary documents', 'Send request to the client in CRM chat'] : this.documentsCheck() ? ['Find documents in CRM chat and download them', 'Upload documents to the case', 'Assess all documents, mark as replaced or contact the client'] : this.initial() ? ['Check the alert', 'Decide how to proceed with the case'] : ['Point 1', 'Point 2']);
   otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
   changeRequestedDocument(index: number, value: string): void {
     this.formChange.emit({requestedDocuments:this.item().form.requestedDocuments.map((doc, i) => i === index ? value : doc)});
@@ -129,7 +127,4 @@ export class CasePanel {
   });
   readonly escalationTargets = ['Manager', 'Compliance officer'];
   changeDecision(decision: Decision): void { this.formChange.emit({ decision, next: '', escalateTo: '' }); }
-  changeCheck(index: number, checked: boolean): void {
-    const checks = [...this.item().form.checks]; checks[index] = checked; this.formChange.emit({ checks });
-  }
 }

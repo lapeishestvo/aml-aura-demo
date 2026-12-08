@@ -7,14 +7,6 @@
     </div>
   } @else {
     <form (ngSubmit)="submitted.emit()" novalidate>
-      <div class="case-checklist"><div class="control-group vertical" role="group" aria-label="Review checklist">
-        @for (checked of item().form.checks; track $index) {
-          <label auraCell size="m" class="action-control" twClass="outline-none">
-            <span auraCellStart><input auraCheckbox type="checkbox" size="m" [checked]="checked" (change)="changeCheck($index, $any($event.target).checked)"></span>
-            <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ checklistLabels()[$index] }}</span></span></span>
-          </label>
-        }
-      </div></div>
       @if (requesting()) {
         <h3 class="decision-title">Request</h3>
         <div class="request-fields">

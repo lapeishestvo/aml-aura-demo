@@ -7,18 +7,17 @@ export type ReviewRole = typeof reviewRoles[number];
 export type CaseStatus = 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Documents check' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
-export interface ReviewForm { checks: boolean[]; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
+export interface ReviewForm { decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
 export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
-export function emptyForm(): ReviewForm { return { checks: [false, false], decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
+export function emptyForm(): ReviewForm { return { decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isCustomerCareCase(item: ReviewCase): boolean { return item.role === 'Analyst' && item.source === 'Customer Care' && item.status === 'Documents check'; }
 export function isTaskTransfer(item: ReviewCase): boolean { return isCustomerCareCase(item) && item.form.documents === 'irrelevant'; }
 export function validationError(item: ReviewCase): string {
   if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
-  if (!item.form.checks.every(Boolean)) return 'Complete all checklist items before continuing.';
   if (item.status === 'CCC review') return ['not-suspicious', 'suspicious-report'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
   if (item.role === 'Compliance officer' && ['Compliance officer review', 'Documents review'].includes(item.status)) {
     const allowed: Decision[] = item.status === 'Documents review' ? ['not-suspicious', 'suspicious-report', 'escalate-ccc'] : ['not-suspicious', 'edd3', 'suspicious-report', 'escalate-ccc'];
@@ -97,7 +96,6 @@ export function advanceCase(item: ReviewCase): ReviewCase {
 function sampleRequest(final: boolean): DocumentRequest {
   return {documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
 }
-function checkForm(): ReviewForm { return {...emptyForm(), checks:[false, false, false]}; }
 const person = (name: string, description: string, shares?: string, match = false): Person => ({ name, description, shares, match });
 const account = (prefix: string, name: string, status: Account['status'], amount: string, reason?: string, overdraft?: string): Account => ({ id: prefix, name, status, amount, opened: '20 Oct 2025', reason, overdraft });
 export function createCases(): ReviewCase[] {
@@ -121,7 +119,7 @@ export function createCases(): ReviewCase[] {
     apartado: [account('hl-03','Reserva operativa','Active','$65,000')],
   });
   const statuses: CaseStatus[] = ['Initial review','Documents check','Documents check'];
-  return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:index ? checkForm() : emptyForm(), documentRequest:index ? sampleRequest(index === 2) : undefined }));
+  return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm(), documentRequest:index ? sampleRequest(index === 2) : undefined }));
 }
 
 export function createCustomerCareCases(): ReviewCase[] {
@@ -145,7 +143,7 @@ export function createCustomerCareCases(): ReviewCase[] {
     supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — October 2026', 'Supplier contract'],
     accounts: [account('sn-01','Cuenta Manufactura','Active','$1,980,500')], apartado: [account('sn-02','Reserva operativa','Active','$250,000')],
   };
-  return [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Documents check', edd: index === 0 ? 1 : 3, profile, form: checkForm(), documentRequest:sampleRequest(index === 1) }));
+  return [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Documents check', edd: index === 0 ? 1 : 3, profile, form: emptyForm(), documentRequest:sampleRequest(index === 1) }));
 }
 
 export function createManagerCase(): ReviewCase {

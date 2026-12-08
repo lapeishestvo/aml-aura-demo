@@ -10,7 +10,7 @@ execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',o
 const { createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
 const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(join(output, 'document-types.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
-const ready = (item, patch) => ({ ...item, form: { ...item.form, checks: item.form.checks.map(() => true), ...patch } });
+const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
 
 test('Starting EDD-1 keeps case identity and profile, without changing other cases', () => {
   const cases = createCases();
@@ -21,7 +21,6 @@ test('Starting EDD-1 keeps case identity and profile, without changing other cas
   assert.equal(result.status, 'Documents request');
   assert.equal(result.edd, 1);
   assert.equal(result.lastFollowUp, 'Verify source of funds');
-  assert.deepEqual(result.form.checks, [false,false]);
   assert.equal(cases[1].status,'Documents check');
   assert.equal(cases.length,3);
 });
@@ -62,8 +61,8 @@ test('Documents check requires a document choice and records a reminder for miss
 test('The three cases have separate clients and drafts', () => {
   const cases = createCases();
   assert.equal(new Set(cases.map(item=>item.profile.companyId)).size,3);
-  cases[0].form.checks[0]=true;
-  assert.equal(cases[1].form.checks[0],false);
+  cases[0].form.followUp='Review the invoice';
+  assert.equal(cases[1].form.followUp,'');
   assert.equal(cases[1].profile.supportingDocuments.length,3);
 });
 
@@ -107,7 +106,7 @@ for (const [decision, status, resolution] of [
     assert.equal(advanceCase(completed),completed);
   });
 }
-test('Manager queue requires both checklist items and one valid decision', () => {
+test('Manager queue requires one valid decision', () => {
   const manager = createManagerCase();
   const items = [...createCases(),manager];
   assert.deepEqual(casesForRole(items,'Manager'),[manager]);
@@ -116,7 +115,6 @@ test('Manager queue requires both checklist items and one valid decision', () =>
   assert.equal(advanceCase(manager),manager);
   assert.ok(validationError(ready(manager,{})));
   assert.ok(validationError(ready(manager,{decision:'edd2'})));
-  assert.ok(validationError({...ready(manager,{decision:'de-escalate'}),form:{...manager.form,checks:[true,false],decision:'de-escalate'}}));
   assert.equal(validationError(ready(manager,{decision:'escalate-compliance'})),'');
 });
 
@@ -130,7 +128,6 @@ test('Compliance EDD-3 retains case, client and role while moving to document re
   assert.equal(request.edd,3);
   assert.equal(request.lastFollowUp,'Request additional source of funds documents');
   assert.equal(request.form.decision,'');
-  assert.deepEqual(request.form.checks,[false,false]);
   assert.deepEqual(casesForRole([request],'Compliance officer'),[request]);
   assert.equal(advanceCase(request),request);
   const waiting = advanceCase(ready(request,{requestedDocuments:['bank-statement']}));
@@ -157,7 +154,7 @@ for (const [decision,status] of [
     } else assert.equal(completed.report,undefined);
   });
 }
-test('Compliance review requires its own decision and complete checklist', () => {
+test('Compliance review requires its own decision', () => {
   const item = createComplianceCase();
   assert.ok(validationError(item));
   assert.ok(validationError(ready(item,{})));
@@ -179,10 +176,8 @@ test('Compliance has two independent cases and keeps drafts while switching betw
   assert.equal(documents.edd,3);
   documents.form.followUp = 'Checked source of funds';
   documents.form.operationDescription = 'Documented transfer';
-  documents.form.checks[0] = true;
   assert.equal(review.form.followUp,'');
   assert.equal(review.form.operationDescription,'');
-  assert.equal(review.form.checks[0],false);
   assert.equal(documents.profile.supportingDocuments.length,3);
   assert.deepEqual(casesForRole([review,documents],'Compliance officer'),[review,documents]);
 });
@@ -206,7 +201,7 @@ for (const [decision,status] of [
     assert.deepEqual(casesForRole([closedReview,completed],'Compliance officer'),[]);
   });
 }
-test('EDD-3 document review rejects requesting EDD-3 again and requires a complete checklist', () => {
+test('EDD-3 document review rejects requesting EDD-3 again', () => {
   const item = createComplianceDocumentsCase();
   assert.ok(validationError(item));
   assert.ok(validationError(ready(item,{})));
@@ -234,7 +229,7 @@ for (const decision of ['not-suspicious','suspicious-report']) {
     else assert.equal(completed.report,undefined);
   });
 }
-test('CCC requires its checklist and accepts only its two closure decisions', () => {
+test('CCC accepts only its two closure decisions', () => {
   const item = createCccCase();
   assert.ok(validationError(item));
   assert.ok(validationError(ready(item,{})));
@@ -296,10 +291,8 @@ test('Analyst queue includes five independent cases with two received from Custo
   assert.equal(new Set(all.map(item=>item.profile.companyId)).size,5);
   assert.equal(casesForRole(all,'Analyst').length,5);
   added[0].form.followUp = 'Check the uploaded file';
-  added[0].form.checks[0] = true;
   assert.equal(added[1].form.followUp,'');
   assert.equal(original[0].form.followUp,'');
-  assert.equal(added[1].form.checks[0],false);
 });
 for (const edd of [1,3]) {
   for (const destination of ['Customer Care','Anti-fraud']) {
@@ -332,7 +325,6 @@ test('Irrelevant documents require a transfer destination and cannot use another
     assert.equal(advanceCase(draft),draft);
     assert.ok(validationError(ready(item,{documents:'missing'})));
     assert.ok(validationError(ready(item,{documents:'irrelevant',decision:'not-suspicious',transferTo:'Customer Care'})));
-    assert.ok(validationError({...draft,form:{...draft.form,checks:[true,false],transferTo:'Anti-fraud'}}));
   }
 });
 test('Relevant Customer Care EDD-1 documents support the existing four analyst decisions', () => {
@@ -401,12 +393,12 @@ test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', (
   }
 });
 
-test('Request drafts stay separate between cases and the checklist is still required', () => {
+test('Request drafts stay separate between cases and can be submitted once a document is selected', () => {
   const requests = [0,1].map(() => advanceCase(ready(createCases()[0],{decision:'true-positive',next:'edd1'})));
   requests[0].form.requestedDocuments[0]='invoice';
   assert.deepEqual(requests[1].form.requestedDocuments,['']);
-  assert.ok(validationError(requests[0]));
-  assert.equal(advanceCase(requests[0]),requests[0]);
+  assert.equal(validationError(requests[0]),'');
+  assert.equal(advanceCase(requests[0]).status,'Waiting for documents');
 });
 
 test('A document assessment requires pages and a flagged assessment requires a catalog reason', () => {

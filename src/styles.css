@@ -127,7 +127,6 @@ aml-account-table { display: block; }
 
 @source '../node_modules/@aura-ng/tooltip';
 .account-info { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; border-radius: 50%; }
-@source '../node_modules/@aura-ng/checkbox';
 @source '../node_modules/@aura-ng/radio-button';
 @source '../node_modules/@aura-ng/form-field-v2';
 @source '../node_modules/@aura-ng/input-v2';
@@ -152,7 +151,6 @@ aml-case-panel { display: flex; flex-direction: column; gap: 4px; width: 100%; b
 .action-header h2 { font-size: 20px; line-height: 24px; font-weight: 650; }
 .action-header p { margin-top: 4px; color: var(--color-tig-neutral-secondary); }
 .case-content.action-content { height: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
-.case-checklist { padding: 20px; }
 .control-group { display: flex; border: 1px solid var(--color-border-neutral-subtle, #d8dbe5); border-radius: 12px; padding: 3px; margin: 0; }
 .control-group.vertical { flex-direction: column; }
 .control-group.horizontal { flex-direction: row; gap: 8px; }
