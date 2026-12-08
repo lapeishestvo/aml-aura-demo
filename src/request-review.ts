@@ -13,6 +13,9 @@ import { DocumentEditor, type EditorData } from './document-editor';
   imports:[DatePipe, AuraButtonComponent, AuraDropdownComponents, AuraActiveZoneDirective],
   template: `
     <section class="review-rows" [class.step-review]="mode() !== 'standard'" aria-label="Requested documents">
+      @if (request().requestText; as message) {
+        <div class="review-summary"><div class="review-name">{{ message }}</div><div class="review-date">Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }}</div></div>
+      }
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
           <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">

@@ -29,7 +29,7 @@ import { AuraButtonComponent } from '@aura-ng/button';
       }
       @if (supportingDocuments().length) { <div class="document-list">
         @for (document of supportingDocuments(); track document) { <div auraCell size="m" class="document-cell" twClass="outline-none"><span auraCellStart><img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt=""></span><span auraCellText><span auraCellTextLine><span auraCellTitle>{{ document }}</span></span></span><span auraCellEnd><button auraButton appearance="tertiary" size="s" class="download-document" [attr.aria-label]="'Download ' + document" (click)="notice.set(document)"><img src="assets/6993-56381-imgButtonIcon.svg" width="20" height="20" alt=""></button></span></div> }
-      </div> } @else if (!request()?.documentTypes?.length && !previousRequests().length) { <p class="empty-documents">Nothing yet</p> }
+      </div> } @else if (!request() && !previousRequests().length) { <p class="empty-documents">Nothing yet</p> }
     </section>
     <div class="page-spacer"></div>`,
 })

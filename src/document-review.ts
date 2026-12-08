@@ -1,3 +1,5 @@
+import type { CaseTypology } from './case-typologies';
+
 export interface DocumentPage { id: string; name: string; image: Blob; }
 export interface DocumentFile { id: string; name: string; blob: Blob; }
 export type Verdict = 'Accepted' | 'Flagged' | 'Provided';
@@ -7,6 +9,8 @@ export type Assessment =
   | { status: 'Not required'; updated: string }
   | { status: 'Replaced'; replacement: string; updated: string };
 export interface DocumentRequest {
+  typology?: CaseTypology;
+  requestText?: string;
   documentTypes: string[];
   requestedAt: string;
   assessments?: Record<string, Assessment>;

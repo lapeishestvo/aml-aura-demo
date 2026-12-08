@@ -12,6 +12,7 @@ import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
 import { RequestReview } from './request-review';
 import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
+import { caseTypologies, suggestedDocuments, type CaseTypology } from './case-typologies';
 import { documentTypes } from './document-types';
 import { isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
@@ -72,6 +73,12 @@ export class CasePanel {
   ];
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
+  readonly typologies = caseTypologies;
+  selectTypology(typology: CaseTypology): void {
+    if (typology && typology !== this.item().form.typology) {
+      this.formChange.emit({typology, requestedDocuments:suggestedDocuments(typology)});
+    }
+  }
   readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
   otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
   changeRequestedDocument(index: number, value: string): void {
@@ -119,7 +126,7 @@ export class CasePanel {
     }
     if (this.manager()) return item.form.decision === 'de-escalate' ? 'De-escalate case' : item.form.decision === 'escalate-compliance' ? 'Escalate case' : 'Continue';
     if (this.finalDocumentsCheck() && this.relevantDocuments()) return 'Send case to the compliance officer';
-    if (this.requesting()) return 'Request documents';
+    if (this.requesting()) return item.form.requestMode === 'text' ? 'Request information' : 'Request documents';
     if (this.escalating()) return 'Escalate case';
     if (item.form.decision === 'false-positive' || item.form.decision === 'not-suspicious') return 'Close case';
     if (item.form.decision === 'true-positive' && item.form.next === 'edd1') return 'Start EDD1';

@@ -459,3 +459,29 @@ test('A subsequent document request retains the previous request and its reviewe
   assert.deepEqual(next.documentRequest.documentTypes, ['invoice']);
   assert.equal(next.documentRequest.assessments, undefined);
 });
+
+test('PYME typologies resolve to editable unique catalog documents', () => {
+  const { caseTypologies, suggestedDocuments } = createRequire(import.meta.url)(join(output, 'case-typologies.js'));
+  const ids = new Set(documentTypes.map(doc => doc.id));
+  assert.equal(caseTypologies.length, 18);
+  for (const typology of caseTypologies) {
+    const docs = suggestedDocuments(typology);
+    assert.ok(docs.length && docs.every(id => ids.has(id)));
+    assert.equal(new Set(docs).size, docs.length);
+  }
+  assert.deepEqual(suggestedDocuments('Structuring'), ['cfdi','contract-agreement','bank-statement','tax-documents','revenue-evidence','business-correspondence','purchase-order']);
+  const preset = suggestedDocuments('Transit');
+  assert.ok(preset.includes('corporate-documents') && preset.includes('completion-act'));
+  const edited = preset.slice(1);
+  const request = advanceCase(ready(createCases()[0], {decision:'true-positive',next:'edd1'}));
+  const saved = advanceCase(ready(request, {typology:'Transit',requestedDocuments:edited})).documentRequest;
+  assert.equal(saved.typology, 'Transit');
+  assert.deepEqual(saved.documentTypes, edited);
+  assert.deepEqual(suggestedDocuments('Transit'), preset);
+  const text = ready(request, {requestMode:'text',typology:'Transit',requestedDocuments:preset,requestText:'  Explain this payment  '});
+  assert.ok(validationError(ready(text,{requestText:'  '})));
+  const sent = advanceCase(text).documentRequest;
+  assert.equal(sent.requestText,'Explain this payment');
+  assert.deepEqual(sent.documentTypes,[]);
+  assert.equal(sent.typology, undefined);
+});

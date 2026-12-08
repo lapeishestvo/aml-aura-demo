@@ -1,3 +1,4 @@
+import type { CaseTypology } from './case-typologies';
 import { documentTypes } from './document-types';
 
 import type { DocumentRequest } from './document-review';
@@ -7,12 +8,12 @@ export type ReviewRole = typeof reviewRoles[number];
 export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Documents check' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
-export interface ReviewForm { decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
+export interface ReviewForm { requestMode: 'documents' | 'text'; requestText: string; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
 export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
-export function emptyForm(): ReviewForm { return { decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
+export function emptyForm(): ReviewForm { return { requestMode: 'documents', requestText: '', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
 export function validationError(item: ReviewCase): string {
@@ -24,6 +25,7 @@ export function validationError(item: ReviewCase): string {
   }
   if (item.status === 'Manager review') return ['de-escalate', 'escalate-compliance'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
   if (item.status === 'Documents request') {
+    if (item.form.requestMode === 'text') return item.form.requestText.trim() ? '' : 'Enter the information to request.';
     const requested = item.form.requestedDocuments;
     if (!requested.length || requested.some(id => !documentTypes.some(doc => doc.id === id))) return 'Select a document for every request row.';
     return new Set(requested).size === requested.length ? '' : 'Select each document type only once.';
@@ -85,7 +87,10 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (item.status === 'Documents request') {
     status = 'Waiting for documents';
     if (documentRequest) previousDocumentRequests = [...previousDocumentRequests ?? [], documentRequest];
-    documentRequest = { documentTypes: [...form.requestedDocuments], requestedAt: new Date().toISOString() };
+    const requestedAt = new Date().toISOString();
+    documentRequest = form.requestMode === 'text'
+      ? {documentTypes: [], requestText: form.requestText.trim(), requestedAt}
+      : {documentTypes: [...form.requestedDocuments], typology: form.typology || undefined, requestedAt};
   }
   else if (item.status === 'Documents check' && form.documents === 'missing') { status = 'Waiting for documents'; resolution = 'Reminder recorded — send it via CRM chat'; }
   else if (item.edd === 3 && (item.status === 'Info review' || (item.status === 'Documents check' && form.documents === 'provided'))) { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }

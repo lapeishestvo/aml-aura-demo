@@ -1,4 +1,4 @@
-<header class="case-header action-header"><h2>{{ item().status }}@if (item().edd) { <span class="secondary"> EDD-{{ item().edd }}</span> }</h2><p>Ekaterina Tarasova</p></header>
+<header class="case-header action-header"><h2>{{ requesting() ? 'Info request' : item().status }}@if (item().edd) { <span class="secondary"> EDD-{{ item().edd }}</span> }</h2><p>Ekaterina Tarasova</p></header>
 <section class="case-content action-content" aria-label="Case actions">
   @if (finished() || waiting()) {
     <div class="case-outcome" role="status"><p>{{ item().resolution || item().status }}</p>
@@ -10,15 +10,36 @@
       @if (requesting()) {
         <h3 class="decision-title">Request</h3>
         <div class="request-fields">
-          @for (document of item().form.requestedDocuments; track $index; let index = $index) {
-            <div class="document-request-row">
-              <aml-document-selector [value]="document" [context]="item().id" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
-              @if (item().form.requestedDocuments.length > 1) {
-                <button auraButton appearance="secondary" size="m" type="button" class="remove-request-document" [attr.aria-label]="'Remove document ' + (index + 1)" (click)="removeDocument(index)"><img src="assets/document-remove.svg" width="20" height="20" alt=""></button>
-              }
-            </div>
+          <div class="control-group horizontal" role="radiogroup" aria-label="Request type">
+            @for (mode of ['documents', 'text']; track mode) {
+              <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.requestMode === mode ? '' : null">
+                <span auraCellStart><input auraRadioButton size="m" type="radio" name="request-mode" [checked]="item().form.requestMode === mode" (change)="formChange.emit({requestMode: mode === 'text' ? 'text' : 'documents'})"></span>
+                <span auraCellText><span auraCellTitle>{{ mode === 'documents' ? 'Documents' : 'Free text' }}</span></span>
+              </label>
+            }
+          </div>
+          @if (item().form.requestMode === 'text') {
+            <aura-form-field size="m" surface="primary"><textarea auraInput placeholder="Information to request" aria-label="Information to request" [minRows]="3" [ngModel]="item().form.requestText" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({requestText:$event})"></textarea></aura-form-field>
+          } @else {
+            <aura-form-field size="m" surface="primary" labelBehavior="float">
+              <aura-label>Case typology</aura-label>
+              <aura-select>
+                <aura-select-form-field-trigger aria-label="Case typology" [ngModel]="item().form.typology || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="selectTypology($event)" />
+                <ul *auraPanel auraListbox aria-label="Case typology">
+                  @for (typology of typologies; track typology) { <li auraOption [value]="typology">{{ typology }}</li> }
+                </ul>
+              </aura-select>
+            </aura-form-field>
+            @for (document of item().form.requestedDocuments; track $index; let index = $index) {
+              <div class="document-request-row">
+                <aml-document-selector [value]="document" [context]="item().id" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
+                @if (item().form.requestedDocuments.length > 1) {
+                  <button auraButton appearance="secondary" size="m" type="button" class="remove-request-document" [attr.aria-label]="'Remove document ' + (index + 1)" (click)="removeDocument(index)"><img src="assets/document-remove.svg" width="20" height="20" alt=""></button>
+                }
+              </div>
+            }
+            <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
           }
-          <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
         </div>
         <h3 class="decision-title">Follow-up</h3>
         <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
