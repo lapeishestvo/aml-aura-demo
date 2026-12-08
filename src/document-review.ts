@@ -6,15 +6,15 @@ export type Verdict = 'Accepted' | 'Flagged' | 'Provided';
 export type Assessment =
   | { status: Verdict; files: DocumentFile[]; reason?: string; updated: string }
   | { status: Verdict; pages: DocumentPage[]; reason?: string; updated: string }
-  | { status: 'Not required'; updated: string }
-  | { status: 'Replaced'; replacement: string; updated: string };
+  | { status: 'Not required'; updated: string };
+type StoredAssessment = Assessment | { status: 'Replaced'; replacement: string; updated: string };
 export interface DocumentRequest {
   edd?: number;
   typology?: CaseTypology;
   requestText?: string;
   documentTypes: string[];
   requestedAt: string;
-  assessments?: Record<string, Assessment>;
+  assessments?: Record<string, StoredAssessment>;
 }
 export interface ReviewChange { documentId: string; assessment: Assessment; }
 
@@ -25,18 +25,13 @@ export function assessmentFiles(assessment?: Assessment): DocumentFile[] {
   return [];
 }
 
-export function replacementOptions(request: DocumentRequest, id: string): string[] {
-  // Keep replacements direct, so that every "by" label points to an actual document.
-  if (Object.values(request.assessments ?? {}).some(a => a.status === 'Replaced' && a.replacement === id)) return [];
-  return request.documentTypes.filter(other => other !== id && !['Replaced', 'Not required'].includes(request.assessments?.[other]?.status ?? ''));
+export function requestedAssessment(request: DocumentRequest, documentId: string): Assessment | undefined {
+  const saved = request.assessments?.[documentId];
+  return saved?.status === 'Replaced' ? {status:'Not required', updated:saved.updated} : saved;
 }
 
 export function recordAssessment(request: DocumentRequest, {documentId, assessment}: ReviewChange): DocumentRequest {
   if (!request.documentTypes.includes(documentId)) return request;
-  if (assessment.status === 'Replaced') {
-    if (!replacementOptions(request, documentId).includes(assessment.replacement)) return request;
-  } else if (assessment.status === 'Not required') {
-    if (Object.values(request.assessments ?? {}).some(a => a.status === 'Replaced' && a.replacement === documentId)) return request;
-  } else if (!assessmentFiles(assessment).length) return request;
+  if (assessment.status !== 'Not required' && !assessmentFiles(assessment).length) return request;
   return {...request, assessments:{...request.assessments, [documentId]:assessment}};
 }

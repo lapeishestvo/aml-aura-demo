@@ -22,10 +22,10 @@ import { AuraButtonComponent } from '@aura-ng/button';
     </div></section>
     <section class="info-section"><h3>Supporting documents</h3>
       @if (request(); as current) {
-        <aml-request-review [request]="current" [mode]="reviewMode()" replacementLabel="Replaced by" (changeReview)="reviewChange.emit({change:$event})" />
+        <aml-request-review [request]="current" [mode]="reviewMode()" (changeReview)="reviewChange.emit({change:$event})" />
       }
       @for (previous of previousRequests(); track $index; let index = $index) {
-        <aml-request-review [request]="previous" replacementLabel="Replaced by" (changeReview)="reviewChange.emit({change:$event, previousIndex:index})" />
+        <aml-request-review [request]="previous" (changeReview)="reviewChange.emit({change:$event, previousIndex:index})" />
       }
       @if (supportingDocuments().length) { <div class="document-list">
         @for (document of supportingDocuments(); track document) { <div auraCell size="m" class="document-cell" twClass="outline-none"><span auraCellStart><img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt=""></span><span auraCellText><span auraCellTextLine><span auraCellTitle>{{ document }}</span></span></span><span auraCellEnd><button auraButton appearance="tertiary" size="s" class="download-document" [attr.aria-label]="'Download ' + document" (click)="notice.set(document)"><img src="assets/6993-56381-imgButtonIcon.svg" width="20" height="20" alt=""></button></span></div> }

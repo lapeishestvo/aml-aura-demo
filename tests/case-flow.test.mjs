@@ -358,14 +358,14 @@ test('Relevant Customer Care EDD-3 tasks go through info review before handoff',
   assert.deepEqual(casesForRole([result],'Analyst'),[]);
 });
 test('Info review can mark a requested document as not required without uploading pages', () => {
-  const { recordAssessment, replacementOptions } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const { recordAssessment, requestedAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
   const request = createCustomerCareCases()[0].documentRequest;
   const [first, second] = request.documentTypes;
   const assessment = {status:'Not required',updated:'2026-12-08'};
   const updated = recordAssessment(request,{documentId:first,assessment});
   assert.deepEqual(updated.assessments[first],assessment);
   assert.equal(updated.assessments[second],undefined);
-  assert.ok(!replacementOptions(updated,second).includes(first));
+  assert.equal(requestedAssessment(updated,first).status,'Not required');
 });
 
 test('Document search finds English names, descriptions and Spanish terms without accents', () => {
@@ -433,19 +433,18 @@ test('Uploaded documents require a file and can be flagged without a reason', ()
   assert.equal(request.assessments,undefined);
 });
 
-test('Replacement options come from this request and prevent self-reference and cycles', () => {
-  const { recordAssessment, replacementOptions } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+test('Legacy replacement is shown as Not required and does not restrict other documents', () => {
+  const { recordAssessment, requestedAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
   const request = createCases()[1].documentRequest;
   const [contract, invoice] = request.documentTypes;
-  const replace = (request, documentId, replacement) => recordAssessment(request, {
-    documentId, assessment:{status:'Replaced',replacement,updated:'2026-12-07'},
-  });
-  assert.deepEqual(replacementOptions(request, invoice), [contract]);
-  assert.equal(replace(request, invoice, invoice),request);
-  assert.equal(replace(request, invoice, 'tax-documents'),request);
-  const result = replace(request, invoice, contract);
-  assert.equal(result.assessments[invoice].replacement, contract);
-  assert.equal(replace(result, contract, invoice),result);
+  const updated = '2026-12-07';
+  const legacy = {...request, assessments:{[invoice]:{status:'Replaced', replacement:contract, updated}}};
+  assert.deepEqual(requestedAssessment(legacy,invoice), {status:'Not required', updated});
+  const change = {documentId:contract,assessment:{status:'Not required',updated}};
+  const result = recordAssessment(legacy,change);
+  assert.deepEqual(requestedAssessment(result,contract), change.assessment);
+  assert.deepEqual(requestedAssessment(result,invoice), change.assessment);
+  assert.equal(recordAssessment(legacy,{...change,documentId:'unknown'}), legacy);
 });
 
 test('A subsequent document request retains the previous request and its reviewed pages in the case', () => {
