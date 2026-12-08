@@ -23,10 +23,10 @@
         <h3 class="decision-title">Follow-up</h3>
         <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
-        @if (documentsCheck() || complianceDocumentsReview()) {
+        @if (taskReview() || infoReview() || documentsCheck() || complianceDocumentsReview()) {
           @if (item().documentRequest; as request) {
-            <h3 class="decision-title">Request</h3>
-            <aml-request-review [request]="request" (changeReview)="reviewChange.emit($event)" />
+            <h3 class="decision-title">{{ taskReview() || infoReview() ? 'EDD-' + item().edd + ' request' : 'Request' }}</h3>
+            <aml-request-review [request]="request" [mode]="taskReview() ? 'summary' : infoReview() ? 'upload' : 'standard'" (changeReview)="reviewChange.emit($event)" />
           }
         }
         <h3 class="decision-title">Decision</h3>
@@ -60,6 +60,7 @@
               }
             </div>
           } @else {
+            @if (!infoReview()) {
             <div class="control-group vertical" role="radiogroup" aria-label="Client documents">
               @for (option of documentChoices(); track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.documents === option.value ? '' : null">
@@ -68,6 +69,7 @@
                 </label>
               }
             </div>
+            }
             @if (relevantDocuments() && !finalDocumentsCheck()) {
             <div class="control-group vertical" role="radiogroup" aria-label="Decision">
               @for (option of options(); track option.value) {
@@ -79,7 +81,7 @@
             </div>
           }
           }
-          @if (hint()) { <div class="case-info" [class.customer-care-info]="fromCustomerCare()" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
+          @if (hint()) { <div class="case-info" [class.customer-care-info]="infoReview()" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
           @if (escalating()) {
             <aura-form-field size="m" surface="primary"><aura-select>
               <aura-select-form-field-trigger placeholder="Escalate to" aria-label="Escalate to" [ngModel]="item().form.escalateTo" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />

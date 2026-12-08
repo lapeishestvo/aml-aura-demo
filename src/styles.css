@@ -302,6 +302,7 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 
 .review-rows { display: grid; gap: 4px; padding: 8px 16px 20px; }
 .review-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; }
+.step-review { padding-block: 0 8px; }
 .review-row > img { flex: none; }
 .review-summary { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 .review-summary.with-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 20px auto; column-gap: 8px; }
@@ -317,7 +318,8 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 .replacement-menu button:is(:hover,:focus-visible) { background: var(--color-bg-neutral-secondary); }
 .review-badge { flex: none; border: 1px solid transparent; border-radius: 8px; padding: 0 8px; height: 24px; line-height: 20px; cursor: pointer; }
 .review-badge[data-status="Accepted"] { background: #e1fae9; border-color: #c4f5d4; color: var(--color-tig-success-primary); }
-.review-badge[data-status="Provided"] { background: var(--color-bg-neutral-secondary); }
+.review-badge:disabled { cursor: default; }
+.review-badge[data-status="Not required"], .review-badge[data-status="Provided"] { background: var(--color-bg-neutral-secondary); }
 .review-badge[data-status="Replaced"] { background: white; border-color: var(--color-border-neutral-subtle); }
 .review-badge[data-status="Flagged"] { background: #ffeded; border-color: #febebe; color: var(--color-tig-error-primary); }
 aml-document-editor { width: 100vw; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 120px min(520px, 41vw); gap: 20px; padding: 20px; box-sizing: border-box; }

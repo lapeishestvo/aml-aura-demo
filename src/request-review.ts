@@ -12,7 +12,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
   selector:'aml-request-review', standalone:true,
   imports:[DatePipe, AuraButtonComponent, AuraDropdownComponents, AuraActiveZoneDirective],
   template: `
-    <section class="review-rows" aria-label="Requested documents">
+    <section class="review-rows" [class.step-review]="mode() !== 'standard'" aria-label="Requested documents">
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
           <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
@@ -20,7 +20,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
             <div class="review-name" [title]="row.doc.name">{{ row.doc.name }}</div>
             @if (row.assessment; as a) {
               @if (a.status === 'Replaced' || a.status === 'Flagged') {
-                <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
+                <button type="button" [disabled]="mode() === 'summary'" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
               }
               <div class="review-date">{{ a.updated | date:'MMMM d':'':'en-US' }}</div>
               @if (a.status === 'Replaced') { <div class="review-detail">by {{ name(a.replacement) }}</div> }
@@ -30,13 +30,17 @@ import { DocumentEditor, type EditorData } from './document-editor';
             }
           </div>
           @if (row.assessment; as a) {
-            @if (a.status === 'Accepted' || a.status === 'Provided') {
-              <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
+            @if (a.status === 'Accepted' || a.status === 'Provided' || a.status === 'Not required') {
+              <button type="button" [disabled]="mode() === 'summary'" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
             }
-          } @else {
+          } @else if (mode() !== 'summary') {
             <div class="review-actions">
-              <button auraButton appearance="secondary" size="xs" type="button" (click)="edit(row.doc)">Provided</button>
-              @if (row.options.length) {
+              <button auraButton appearance="secondary" size="xs" type="button" (click)="edit(row.doc)">{{ mode() === 'upload' ? 'Upload' : 'Provided' }}</button>
+              @if (mode() === 'upload') {
+                @if (!row.replacementTarget) {
+                  <button auraButton appearance="secondary" size="xs" type="button" (click)="markNotRequired(row.doc.id)">Not required</button>
+                }
+              } @else if (row.options.length) {
                 <button auraButton appearance="secondary" size="xs" type="button" class="replacement-trigger"
                   auraDropdown auraDropdownClose auraActiveZone #menu="auraDropdown" auraDropdownClasses="replacement-menu"
                   auraDropdownLimitWidth="auto" auraDropdownAlign="end" [auraDropdownOffset]="4"
@@ -58,15 +62,19 @@ import { DocumentEditor, type EditorData } from './document-editor';
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
+  readonly mode = input<'summary' | 'upload' | 'standard'>('standard');
   readonly replacementLabel = input('Replaced');
   readonly changeReview = output<ReviewChange>();
   private readonly modal = inject(AuraModalService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
   readonly rows = computed(() => this.request().documentTypes.flatMap(id => {
     const doc = this.types.get(id);
-    return doc ? [{doc, assessment:this.request().assessments?.[id], options:replacementOptions(this.request(), id)}] : [];
+    return doc ? [{doc, assessment:this.request().assessments?.[id], options:replacementOptions(this.request(), id), replacementTarget:Object.values(this.request().assessments ?? {}).some(a => a.status === 'Replaced' && a.replacement === id)}] : [];
   }));
   name(id: string): string { return this.types.get(id)?.name ?? id; }
+  markNotRequired(documentId: string): void {
+    this.changeReview.emit({documentId, assessment:{status:'Not required', updated:new Date().toISOString()}});
+  }
   replace(documentId: string, replacement: string): void {
     this.changeReview.emit({documentId, assessment:{status:'Replaced', replacement, updated:new Date().toISOString()}});
   }

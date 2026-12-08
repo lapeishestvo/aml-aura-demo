@@ -21,8 +21,8 @@ export class DocumentEditor {
   private readonly saved = this.ctx.data.previous;
   private readonly destroyRef = inject(DestroyRef);
   readonly urls = new Map<string, string>();
-  readonly pages = signal<DocumentPage[]>(this.saved && this.saved.status !== 'Replaced' ? [...this.saved.pages] : []);
-  readonly verdict = signal<Verdict>(this.saved && this.saved.status !== 'Replaced' ? this.saved.status : 'Provided');
+  readonly pages = signal<DocumentPage[]>(this.saved && 'pages' in this.saved ? [...this.saved.pages] : []);
+  readonly verdict = signal<Verdict>(this.saved && 'pages' in this.saved ? this.saved.status : 'Provided');
   readonly reason = signal(this.saved?.status === 'Flagged' ? this.saved.reason : '');
   readonly loading = signal(false);
   readonly error = signal('');

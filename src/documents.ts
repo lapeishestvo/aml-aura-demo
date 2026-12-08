@@ -22,7 +22,7 @@ import { AuraButtonComponent } from '@aura-ng/button';
     </div></section>
     <section class="info-section"><h3>Supporting documents</h3>
       @if (request(); as current) {
-        <aml-request-review [request]="current" replacementLabel="Replaced by" (changeReview)="reviewChange.emit({change:$event})" />
+        <aml-request-review [request]="current" [mode]="reviewMode()" replacementLabel="Replaced by" (changeReview)="reviewChange.emit({change:$event})" />
       }
       @for (previous of previousRequests(); track $index; let index = $index) {
         <aml-request-review [request]="previous" replacementLabel="Replaced by" (changeReview)="reviewChange.emit({change:$event, previousIndex:index})" />
@@ -35,6 +35,7 @@ import { AuraButtonComponent } from '@aura-ng/button';
 })
 export class DocumentsPage {
   readonly request = input<DocumentRequest>();
+  readonly reviewMode = input<'summary' | 'upload' | 'standard'>('standard');
   readonly previousRequests = input<DocumentRequest[]>([]);
   readonly reviewChange = output<{change: ReviewChange; previousIndex?: number}>();
   readonly supportingDocuments = input<string[]>([]);

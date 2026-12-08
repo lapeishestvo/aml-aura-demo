@@ -285,7 +285,7 @@ test('Analyst queue includes five independent cases with two received from Custo
   const added = createCustomerCareCases();
   assert.equal(added.length,2);
   assert.deepEqual(added.map(item=>item.edd),[1,3]);
-  assert.ok(added.every(item=>item.source === 'Customer Care' && item.role === 'Analyst' && item.status === 'Documents check'));
+  assert.ok(added.every(item=>item.source === 'Customer Care' && item.role === 'Analyst' && item.status === 'Task review'));
   const all = [...original,...added];
   assert.equal(new Set(all.map(item=>item.id)).size,5);
   assert.equal(new Set(all.map(item=>item.profile.companyId)).size,5);
@@ -328,31 +328,45 @@ test('Irrelevant documents require a transfer destination and cannot use another
   }
 });
 test('Relevant Customer Care EDD-1 documents support the existing four analyst decisions', () => {
-  const item = createCustomerCareCases()[0];
-  assert.ok(validationError(ready(item,{documents:'relevant'})));
-  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'not-suspicious'})).status,'Closed');
-  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'clarification'})).status,'Waiting for clarification');
-  const request = advanceCase(ready(item,{documents:'relevant',decision:'edd2'}));
+  const task = createCustomerCareCases()[0];
+  const item = advanceCase(ready(task,{documents:'relevant',followUp:'The invoice concerns this case'}));
+  assert.equal(item.id, task.id);
+  assert.equal(item.status,'Info review');
+  assert.equal(item.lastFollowUp,'The invoice concerns this case');
+  assert.equal(item.documentRequest,task.documentRequest);
+  assert.ok(validationError(item));
+  assert.equal(advanceCase(ready(item,{decision:'not-suspicious'})).status,'Closed');
+  assert.equal(advanceCase(ready(item,{decision:'clarification'})).status,'Waiting for clarification');
+  const request = advanceCase(ready(item,{decision:'edd2'}));
   assert.equal(request.id,item.id);
   assert.equal(request.status,'Documents request');
   assert.equal(request.edd,2);
   assert.deepEqual(casesForRole([request],'Analyst'),[request]);
-  assert.match(validationError(ready(item,{documents:'relevant',decision:'escalate'})),/who to escalate/);
-  assert.equal(advanceCase(ready(item,{documents:'relevant',decision:'escalate',escalateTo:'Manager'})).status,'Escalated');
+  assert.match(validationError(ready(item,{decision:'escalate'})),/who to escalate/);
+  assert.equal(advanceCase(ready(item,{decision:'escalate',escalateTo:'Manager'})).status,'Escalated');
 });
-test('Relevant Customer Care EDD-3 documents go to the compliance officer', () => {
-  const item = createCustomerCareCases()[1];
-  const draft = ready(item,{documents:'relevant',followUp:'Relevant documents uploaded'});
-  assert.equal(isTaskTransfer(draft),false);
-  assert.equal(validationError(draft),'');
-  const result = advanceCase(draft);
+test('Relevant Customer Care EDD-3 tasks go through info review before handoff', () => {
+  const task = createCustomerCareCases()[1];
+  const item = advanceCase(ready(task,{documents:'relevant'}));
+  assert.equal(item.status,'Info review');
+  assert.deepEqual(casesForRole([item],'Analyst'),[item]);
+  assert.ok(validationError(ready(task,{documents:'relevant',decision:'edd2'})));
+  const result = advanceCase(ready(item,{followUp:'Reviewed'}));
   assert.equal(result.status,'Escalated');
   assert.equal(result.resolution,'Sent to the compliance officer');
-  assert.equal(result.lastFollowUp,'Relevant documents uploaded');
+  assert.equal(result.lastFollowUp,'Reviewed');
   assert.deepEqual(casesForRole([result],'Analyst'),[]);
-  assert.ok(validationError(ready(item,{documents:'relevant',decision:'edd2'})));
 });
-
+test('Info review can mark a requested document as not required without uploading pages', () => {
+  const { recordAssessment, replacementOptions } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const request = createCustomerCareCases()[0].documentRequest;
+  const [first, second] = request.documentTypes;
+  const assessment = {status:'Not required',updated:'2026-12-08'};
+  const updated = recordAssessment(request,{documentId:first,assessment});
+  assert.deepEqual(updated.assessments[first],assessment);
+  assert.equal(updated.assessments[second],undefined);
+  assert.ok(!replacementOptions(updated,second).includes(first));
+});
 
 test('Document search finds English names, descriptions and Spanish terms without accents', () => {
   assert.equal(documentTypes.length,36);

@@ -13,7 +13,7 @@ import { RequestReview } from './request-review';
 import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { documentTypes } from './document-types';
-import { isCustomerCareCase, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
+import { isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
@@ -26,7 +26,8 @@ export class CasePanel {
   readonly formChange = output<Partial<ReviewForm>>();
   readonly reviewChange = output<ReviewChange>();
   readonly submitted = output<void>();
-  readonly fromCustomerCare = computed(() => isCustomerCareCase(this.item()));
+  readonly taskReview = computed(() => this.item().status === 'Task review');
+  readonly infoReview = computed(() => this.item().status === 'Info review');
   readonly transferring = computed(() => isTaskTransfer(this.item()));
   readonly transferTargets = ['Customer Care', 'Anti-fraud'] as const;
   private readonly transferDropdown = viewChild<AuraDropdownDirective>('transferDropdown');
@@ -84,11 +85,11 @@ export class CasePanel {
   readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
   readonly escalating = computed(() => isEscalation(this.item().form));
   readonly documentsCheck = computed(() => this.item().status === 'Documents check');
-  readonly finalDocumentsCheck = computed(() => this.documentsCheck() && this.item().edd === 3);
-  readonly relevantDocuments = computed(() => ['provided', 'relevant'].includes(this.item().form.documents));
-  readonly documentChoices = computed(() => this.fromCustomerCare() ? [
-    { value: 'relevant' as const, label: 'The client provided relevant documents' },
-    { value: 'irrelevant' as const, label: 'Documents are irrelevant to the case' },
+  readonly finalDocumentsCheck = computed(() => (this.documentsCheck() || this.infoReview()) && this.item().edd === 3);
+  readonly relevantDocuments = computed(() => this.infoReview() || (this.documentsCheck() && this.item().form.documents === 'provided'));
+  readonly documentChoices = computed(() => this.taskReview() ? [
+    { value: 'relevant' as const, label: 'The client provided relevant information' },
+    { value: 'irrelevant' as const, label: 'Task is irrelevant to the case' },
   ] : [
     { value: 'provided' as const, label: 'Client provided documents' },
     { value: 'missing' as const, label: 'No documents from the client' },
@@ -96,14 +97,14 @@ export class CasePanel {
   readonly options = computed(() => [
     { value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious' },
     { value: 'clarification' as Decision, label: 'Request client’s clarification' },
-    { value: 'edd2' as Decision, label: 'Request additional documents (EDD-2)' },
+    { value: 'edd2' as Decision, label: this.infoReview() ? 'Request additional info (EDD-2)' : 'Request additional documents (EDD-2)' },
     { value: 'escalate' as Decision, label: 'Escalate case' },
   ]);
   readonly hint = computed(() => this.finalDocumentsCheck() && this.relevantDocuments()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
     : this.documentsCheck() && this.item().form.documents === 'missing'
     ? 'Send the reminder via CRM chat'
-    : this.documentsCheck() && this.item().form.decision === 'clarification'
+    : (this.infoReview() || this.documentsCheck()) && this.item().form.decision === 'clarification'
       ? 'Ask the client for clarification via CRM chat' : '');
   readonly buttonLabel = computed(() => {
     const item = this.item();
