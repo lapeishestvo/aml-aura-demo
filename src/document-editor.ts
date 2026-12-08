@@ -1,45 +1,51 @@
-import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChildren } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { AuraButtonComponent } from '@aura-ng/button';
-import { AuraModalComponents, injectModalContext } from '@aura-ng/modal';
+import { AuraDrawerCardDirective, AuraDrawerComponents, injectDrawerContext } from '@aura-ng/drawer';
 import { AuraRadioButtonDirective } from '@aura-ng/radio-button';
 import { AuraCellComponents } from '@aura-ng/cell';
-import { DocumentSelector } from './document-selector';
-import { readPages } from './document-pages';
+import { readDocumentFile } from './document-files';
 import type { DocumentType } from './document-types';
-import type { Assessment, DocumentPage, Verdict } from './document-review';
+import { assessmentFiles, type Assessment, type Verdict } from './document-review';
 
 export interface EditorData { doc: DocumentType; previous?: Assessment; }
 
 @Component({
   standalone:true, selector:'aml-document-editor',
-  imports:[AuraButtonComponent, AuraModalComponents, AuraRadioButtonDirective, AuraCellComponents, DocumentSelector],
+  hostDirectives:[AuraDrawerCardDirective],
+  imports:[AuraButtonComponent, AuraDrawerComponents, AuraRadioButtonDirective, AuraCellComponents],
   templateUrl:'./document-editor.html',
 })
 export class DocumentEditor {
-  readonly ctx = injectModalContext<EditorData, Assessment>();
+  readonly ctx = injectDrawerContext<EditorData, Assessment>();
   readonly doc = this.ctx.data.doc;
   private readonly saved = this.ctx.data.previous;
   private readonly destroyRef = inject(DestroyRef);
-  readonly urls = new Map<string, string>();
-  readonly pages = signal<DocumentPage[]>(this.saved && 'pages' in this.saved ? [...this.saved.pages] : []);
-  readonly verdict = signal<Verdict>(this.saved && 'pages' in this.saved ? this.saved.status : 'Provided');
-  readonly reason = signal(this.saved?.status === 'Flagged' ? this.saved.reason : '');
+  readonly files = signal(assessmentFiles(this.saved));
+  readonly verdict = signal<Verdict>(this.saved && ('files' in this.saved || 'pages' in this.saved) ? this.saved.status : 'Provided');
   readonly loading = signal(false);
+  readonly dragging = signal(false);
   readonly error = signal('');
-  readonly canSave = computed(() => !this.loading() && !!this.pages().length && (this.verdict() !== 'Flagged' || !!this.reason()));
-  readonly scans = viewChildren<ElementRef<HTMLElement>>('scan');
+  readonly canSave = computed(() => !this.loading() && this.files().length > 0);
   readonly choices = [{value:'Accepted', label:'Accept'}, {value:'Flagged', label:'Flag'}] as const;
 
-  constructor() {
-    this.createUrls(this.pages());
-    this.destroyRef.onDestroy(() => this.urls.forEach(url => URL.revokeObjectURL(url)));
+  dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(!this.loading());
   }
-  private createUrls(pages: DocumentPage[]): void {
-    for (const page of pages) this.urls.set(page.id, URL.createObjectURL(page.image));
+  dragLeave(event: DragEvent): void {
+    if (!(event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget))) this.dragging.set(false);
   }
-  async upload(input: HTMLInputElement): Promise<void> {
+  drop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    void this.upload(Array.from(event.dataTransfer?.files ?? []));
+  }
+  chooseFiles(input: HTMLInputElement): void {
     const files = Array.from(input.files ?? []);
     input.value = '';
+    void this.upload(files);
+  }
+  private async upload(files: File[]): Promise<void> {
     if (this.loading() || !files.length) return;
     this.error.set('');
     this.loading.set(true);
@@ -48,31 +54,18 @@ export class DocumentEditor {
       for (const file of files) {
         if (this.destroyRef.destroyed) return;
         try {
-          const pages = await readPages(file, () => this.destroyRef.destroyed);
+          const attachment = await readDocumentFile(file);
           if (this.destroyRef.destroyed) return;
-          this.createUrls(pages);
-          this.pages.update(current => [...current, ...pages]);
+          this.files.update(current => [...current, attachment]);
         } catch { failed.push(file.name); }
       }
       if (failed.length) this.error.set('Could not open ' + failed.join(', ') + '. Choose a readable image or PDF.');
     } finally { if (!this.destroyRef.destroyed) this.loading.set(false); }
   }
-  scrollToPage(index: number): void {
-    this.scans()[index]?.nativeElement.scrollIntoView({block:'start', behavior:'instant'});
-  }
-  move(index: number, direction: number): void {
-    const pages = [...this.pages()];
-    const to = index + direction;
-    if (to < 0 || to >= pages.length) return;
-    [pages[index], pages[to]] = [pages[to], pages[index]];
-    this.pages.set(pages);
-  }
-  remove(id: string): void {
-    this.pages.update(pages => pages.filter(p => p.id !== id));
-    URL.revokeObjectURL(this.urls.get(id)!);
-    this.urls.delete(id);
-  }
+  remove(id: string): void { this.files.update(files => files.filter(file => file.id !== id)); }
   save(): void {
-    if (this.canSave()) this.ctx.close({status:this.verdict(), reason:this.verdict() === 'Flagged' ? this.reason() : '', pages:this.pages(), updated:new Date().toISOString()});
+    if (!this.canSave()) return;
+    const reason = this.verdict() === 'Flagged' && this.saved?.status === 'Flagged' ? this.saved.reason : undefined;
+    this.ctx.close({status:this.verdict(), files:this.files(), reason, updated:new Date().toISOString()});
   }
 }

@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraDropdownComponents } from '@aura-ng/dropdown';
 import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
-import { AuraModalService, isModalResult } from '@aura-ng/modal';
+import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
 import { documentTypes, type DocumentType } from './document-types';
 import { replacementOptions, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
 import { DocumentEditor, type EditorData } from './document-editor';
@@ -24,7 +24,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
               }
               <div class="review-date">{{ a.updated | date:'MMMM d':'':'en-US' }}</div>
               @if (a.status === 'Replaced') { <div class="review-detail">by {{ name(a.replacement) }}</div> }
-              @if (a.status === 'Flagged') { <div class="review-detail">{{ a.reason }}</div> }
+              @if (a.status === 'Flagged' && a.reason) { <div class="review-detail">{{ a.reason }}</div> }
             } @else {
               <div class="review-date">Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }}</div>
             }
@@ -65,7 +65,7 @@ export class RequestReview {
   readonly mode = input<'summary' | 'upload' | 'standard'>('standard');
   readonly replacementLabel = input('Replaced');
   readonly changeReview = output<ReviewChange>();
-  private readonly modal = inject(AuraModalService);
+  private readonly drawer = inject(AuraDrawerService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
   readonly rows = computed(() => this.request().documentTypes.flatMap(id => {
     const doc = this.types.get(id);
@@ -80,9 +80,9 @@ export class RequestReview {
   }
   edit(doc: DocumentType): void {
     const data = {doc, previous:this.request().assessments?.[doc.id]};
-    const modal = this.modal.open<EditorData, Assessment>(DocumentEditor, {data, fullscreen:true});
-    modal.closed$.subscribe(assessment => {
-      if (isModalResult(assessment)) this.changeReview.emit({documentId:doc.id, assessment});
+    const drawer = this.drawer.open<EditorData, Assessment>(DocumentEditor, {data});
+    drawer.closed$.subscribe(assessment => {
+      if (isDrawerResult(assessment)) this.changeReview.emit({documentId:doc.id, assessment});
     });
   }
 }

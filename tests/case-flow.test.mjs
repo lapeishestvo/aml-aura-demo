@@ -415,20 +415,22 @@ test('Request drafts stay separate between cases and can be submitted once a doc
   assert.equal(advanceCase(requests[0]).status,'Waiting for documents');
 });
 
-test('A document assessment requires pages and a flagged assessment requires a catalog reason', () => {
-  const { recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+test('Uploaded documents require a file and can be flagged without a reason', () => {
+  const { recordAssessment, assessmentFiles } = createRequire(import.meta.url)(join(output, 'document-review.js'));
   const request = createCases()[1].documentRequest;
   const documentId = request.documentTypes[0];
-  const pages = [{id:'page-1',name:'scan.png',image:new Blob(['test'])}];
-  const review = (status, pages, reason = '') => recordAssessment(request, {
-    documentId, assessment:{status, pages, reason, updated:'2026-12-07'},
-  });
-  for (const status of ['Provided', 'Accepted', 'Flagged']) assert.equal(review(status, [], 'Missing pages'), request);
-  assert.equal(review('Flagged', pages), request);
-  assert.equal(review('Flagged', pages, 'invalid'), request);
-  assert.equal(review('Flagged', pages, 'Missing pages').assessments[documentId].reason, 'Missing pages');
-  for (const status of ['Provided', 'Accepted']) assert.equal(review(status, pages).assessments[documentId].status,status);
-  assert.equal(request.assessments, undefined);
+  const blob = new Blob(['sample']);
+  const files = [{id:'invoice', name:'invoice.pdf', blob}];
+  for (const status of ['Provided', 'Accepted', 'Flagged']) {
+    const assessment = {status, files, updated:'2026-12-08'};
+    assert.equal(recordAssessment(request,{documentId,assessment:{...assessment,files:[]}}),request);
+    const saved = recordAssessment(request,{documentId,assessment}).assessments[documentId];
+    assert.equal(saved.status,status);
+    assert.deepEqual(assessmentFiles(saved),files);
+  }
+  const previous = {status:'Flagged',pages:[{id:'1',name:'scan.png',image:blob}],reason:'Missing pages'};
+  assert.deepEqual(assessmentFiles(previous),[{id:'1',name:'scan.png',blob}]);
+  assert.equal(request.assessments,undefined);
 });
 
 test('Replacement options come from this request and prevent self-reference and cycles', () => {

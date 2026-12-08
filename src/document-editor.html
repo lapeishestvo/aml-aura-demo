@@ -1,40 +1,39 @@
-<section class="document-viewer" aria-label="Document pages">
-  @for (page of pages(); track page.id; let i = $index) {
-    <img #scan [src]="urls.get(page.id)" [alt]="'Page ' + (i + 1) + ', ' + page.name">
-  }
-</section>
-<nav class="page-previews" aria-label="Page thumbnails">
-  @for (page of pages(); track page.id; let i = $index) {
-    <div class="page-preview">
-      <button type="button" class="thumbnail-link" [attr.aria-label]="'Go to page ' + (i + 1)" (click)="scrollToPage(i)">
-        <img [src]="urls.get(page.id)" alt="">
-      </button>
-      <div class="page-actions">
-        <button type="button" [disabled]="i === 0" [attr.aria-label]="'Move page ' + (i+1) + ' up'" (click)="move(i,-1)"><img src="assets/document-chevron-open.svg" alt=""></button>
-        <button type="button" [disabled]="i === pages().length - 1" [attr.aria-label]="'Move page ' + (i+1) + ' down'" (click)="move(i,1)"><img src="assets/document-chevron.svg" alt=""></button>
-        <button type="button" [attr.aria-label]="'Delete page ' + (i+1)" (click)="remove(page.id)"><img src="assets/document-remove.svg" alt=""></button>
-      </div>
+<header auraDrawerHeader>
+  <div auraDrawerHeaderText><h2 auraDrawerTitle>{{ doc.name }}</h2></div>
+  <button auraButton appearance="tertiary" type="button" size="s" class="attachment-close" aria-label="Close" (click)="ctx.close()"><img src="assets/7260-57657-imgStrokeCloseSmall.svg" alt="" width="20" height="20"></button>
+</header>
+<div class="attachment-body">
+  <div class="attachment-drop" [class.is-dragging]="dragging()" (dragover)="dragOver($event)" (dragleave)="dragLeave($event)" (drop)="drop($event)">
+    <img src="assets/upload-file.svg" width="24" height="24" alt="">
+    <div>Drop file here or <button type="button" class="upload-link" [disabled]="loading()" (click)="picker.click()">Upload</button>
+      <p>PDF or image files</p>
     </div>
-  }
-  <button type="button" class="upload-page" [disabled]="loading()" aria-label="Upload pages" title="Upload pages" (click)="files.click()"><img src="assets/document-add.svg" alt="" width="20" height="20"></button>
-  <input #files type="file" multiple hidden accept="image/*,application/pdf,.pdf" (change)="upload(files)">
-</nav>
-<section class="assessment-drawer">
-  <header><div><h2 auraModalAriaLabel>{{ doc.name }}</h2><p>{{ doc.description }}</p></div>
-    <button auraButton appearance="tertiary" type="button" size="s" aria-label="Close" (click)="ctx.close()"><img src="assets/7260-57657-imgStrokeCloseSmall.svg" alt="" width="20" height="20"></button>
-  </header>
-  <div class="assessment-fields">
-    <div class="control-group horizontal" role="radiogroup" aria-label="Document assessment">
-      @for (choice of choices; track choice.value) {
-        <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="verdict() === choice.value ? '' : null">
-          <span auraCellStart><input auraRadioButton size="m" type="radio" name="assessment" [checked]="verdict() === choice.value" (change)="verdict.set(choice.value)"></span>
-          <span auraCellText><span auraCellTitle>{{ choice.label }}</span></span>
-        </label>
-      }
-    </div>
-    @if (verdict() === 'Flagged') { <aml-document-selector [flag]="true" label="Flag" [context]="doc.id" [value]="reason()" (selectionChange)="reason.set($event)" /> }
-    @if (loading()) { <p role="status">Loading pages…</p> }
-    @if (error()) { <p role="alert">{{ error() }}</p> }
   </div>
-  <footer><button auraButton type="button" appearance="secondary" size="m" (click)="ctx.close()">Cancel</button><button auraButton type="button" appearance="primary" size="m" [disabled]="!canSave()" (click)="save()">Save</button></footer>
-</section>
+  <input #picker type="file" multiple hidden accept="image/*,application/pdf,.pdf" aria-label="Upload files" (change)="chooseFiles(picker)">
+  @if (files().length) {
+    <ul class="attachment-list" aria-label="Uploaded files">
+      @for (file of files(); track file.id) {
+        <li>
+          <img src="assets/attachment.svg" width="32" height="32" alt="">
+          <span [title]="file.name">{{ file.name }}</span>
+          <button type="button" auraButton appearance="tertiary" size="s" [attr.aria-label]="'Remove ' + file.name" (click)="remove(file.id)"><img src="assets/remove-attachment.svg" width="24" height="24" alt=""></button>
+        </li>
+      }
+    </ul>
+  }
+  @if (loading()) { <p role="status">Loading files…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <h3 id="attachment-review">Review</h3>
+  <div class="control-group horizontal" role="radiogroup" aria-labelledby="attachment-review">
+    @for (choice of choices; track choice.value) {
+      <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="verdict() === choice.value ? '' : null">
+        <span auraCellStart><input auraRadioButton size="m" type="radio" name="assessment" [checked]="verdict() === choice.value" (change)="verdict.set(choice.value)"></span>
+        <span auraCellText><span auraCellTitle>{{ choice.label }}</span></span>
+      </label>
+    }
+  </div>
+</div>
+<footer auraDrawerFooter>
+  <button auraButton type="button" appearance="secondary" size="m" (click)="ctx.close()">Cancel</button>
+  <button auraButton type="button" appearance="primary" size="m" [disabled]="!canSave()" (click)="save()">Save</button>
+</footer>
