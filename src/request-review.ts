@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { AuraBadgeDirective } from '@aura-ng/badge';
 import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
 import { documentTypes, type DocumentType } from './document-types';
@@ -8,7 +9,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
 
 @Component({
   selector:'aml-request-review', standalone:true,
-  imports:[DatePipe, AuraButtonComponent],
+  imports:[DatePipe, AuraButtonComponent, AuraBadgeDirective],
   template: `
     <section class="review-rows" [class.step-review]="mode() !== 'standard'" aria-label="Requested documents">
       @if (request().requestText; as message) {
@@ -30,9 +31,15 @@ import { DocumentEditor, type EditorData } from './document-editor';
             }
           </div>
           @if (row.assessment; as a) {
-            @if (mode() === 'summary') {
+            @if (a.status === 'Not required') {
+              @if (mode() === 'summary') {
+                <span auraBadge appearance="neutral" surface="tertiary" size="m" twClass="shrink-0 px-2">{{ a.status }}</span>
+              } @else {
+                <button type="button" auraBadge appearance="neutral" surface="tertiary" size="m" twClass="shrink-0 cursor-pointer px-2" (click)="edit(row.doc)">{{ a.status }}</button>
+              }
+            } @else if (mode() === 'summary') {
               <span class="review-badge historical-status" [attr.data-status]="a.status">{{ a.status }}</span>
-            } @else if (a.status === 'Accepted' || a.status === 'Provided' || a.status === 'Not required') {
+            } @else if (a.status === 'Accepted' || a.status === 'Provided') {
               <button type="button" class="review-badge" [attr.data-status]="a.status" (click)="edit(row.doc)">{{ a.status }}</button>
             }
           } @else if (mode() !== 'summary') {
