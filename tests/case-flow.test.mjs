@@ -612,7 +612,7 @@ test('Supporting documents shows recorded document statuses, omitting pending ro
   const groups = supportingDocumentGroups(item.documentRequest, history);
   assert.deepEqual(groups.map(g => [g.previousIndex, g.request.documentTypes]), [[0, ['invoice','cfdi','contract-agreement','business-correspondence']]]);
   const current = recordAssessment(item.documentRequest, {documentId:'bank-statement',assessment:{status:'Missing',updated:'2026-12-09'}});
-  assert.deepEqual(supportingDocumentGroups(current, [history[1],history[0]]).map(g => [g.previousIndex,g.request.documentTypes]), [[undefined,['bank-statement']],[1,history[0].documentTypes]]);
+  assert.deepEqual(supportingDocumentGroups(current, [history[1],history[0]]).map(g => [g.previousIndex,g.request.documentTypes]), [[1,history[0].documentTypes]]);
   assert.deepEqual(supportingDocumentGroups(item.documentRequest, [history[1]]), []);
 });
 
@@ -640,4 +640,25 @@ test('Compliance officer reporting requires all three text fields before closing
   const closed = advanceCase(ready(report,fields));
   assert.equal(closed.status,'Closed');
   assert.equal(closed.lastFollowUp, fields.followUp);
+});
+
+test('An uploaded invoice appears in the company profile only after a successful forward transition', () => {
+  const { supportingDocumentGroups, recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const review = confirmRelevance(createCases()[1]);
+  const invoice = {status:'Provided',files:[{id:'invoice',name:'invoice.pdf',blob:new Blob(['invoice'])}],updated:'2026-12-09'};
+  const draft = {...review, documentRequest:recordAssessment(review.documentRequest,{documentId:'invoice',assessment:invoice})};
+  const profile = item => supportingDocumentGroups(item.documentRequest, item.previousDocumentRequests ?? []);
+  assert.equal(draft.documentRequest.assessments.invoice, invoice);
+  assert.deepEqual(profile(draft), []);
+  assert.deepEqual(profile(advanceCase(draft)), []);
+  assert.deepEqual(profile(moveCaseBack(draft)), []);
+  const next = advanceCase(ready(draft,{decision:'edd2'}));
+  assert.equal(next.status,'Documents request');
+  assert.equal(profile(next)[0].request.assessments.invoice, invoice);
+  const revised = {...next, documentRequest:recordAssessment(next.documentRequest,{documentId:'invoice',assessment:{status:'Missing',updated:'2026-12-10'}})};
+  assert.equal(profile(revised)[0].request.assessments.invoice, invoice);
+  const sent = advanceCase(ready(revised,{requestedDocuments:['cfdi']}));
+  assert.equal(profile(sent).length,1);
+  assert.equal(profile(sent)[0].request.assessments.invoice.status,'Missing');
 });

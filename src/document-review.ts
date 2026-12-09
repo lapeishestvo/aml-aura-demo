@@ -17,6 +17,8 @@ export interface DocumentRequest {
   documentTypes: string[];
   requestedAt: string;
   assessments?: Record<string, StoredAssessment>;
+  // Present while the case has edits that have not passed a status transition.
+  publishedAssessments?: Record<string, StoredAssessment>;
 }
 export interface ReviewChange { documentId: string; assessment: Assessment; }
 
@@ -36,8 +38,9 @@ export function supportingDocumentGroups(current: DocumentRequest | undefined, p
   const groups: {request: DocumentRequest; previousIndex?: number}[] = [];
   function add(request: DocumentRequest, previousIndex?: number) {
     if (request.mode === 'text' || request.requestText) return;
-    const documentTypes = request.documentTypes.filter(id => requestedAssessment(request, id));
-    if (documentTypes.length) groups.push({request:{...request, documentTypes}, previousIndex});
+    const assessments = request.publishedAssessments ?? request.assessments;
+    const documentTypes = request.documentTypes.filter(id => assessments?.[id]);
+    if (documentTypes.length) groups.push({request:{...request, assessments, documentTypes}, previousIndex});
   }
   if (current) add(current);
   previous.forEach(add);
@@ -51,5 +54,12 @@ export function recordAssessment(request: DocumentRequest, {documentId, assessme
   } else if (!assessmentFiles(assessment).length) {
     return request;
   }
-  return {...request, assessments:{...request.assessments, [documentId]:assessment}};
+  return {...request, publishedAssessments:request.publishedAssessments ?? request.assessments ?? {},
+    assessments:{...request.assessments, [documentId]:assessment}};
+}
+
+export function publishAssessments(request: DocumentRequest): DocumentRequest {
+  if (!request.publishedAssessments) return request;
+  const {publishedAssessments, ...published} = request;
+  return published;
 }

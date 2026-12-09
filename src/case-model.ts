@@ -1,7 +1,7 @@
 import type { CaseTypology } from './case-typologies';
 import { documentTypes } from './document-types';
 
-import type { DocumentRequest } from './document-review';
+import { publishAssessments, type DocumentRequest } from './document-review';
 
 export const reviewRoles = ['Analyst', 'Manager', 'Compliance officer', 'CCC'] as const;
 export type ReviewRole = typeof reviewRoles[number];
@@ -106,8 +106,9 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   let resolution = '';
   let report = item.report;
   let transfer = item.transfer;
-  let documentRequest = item.documentRequest;
-  let previousDocumentRequests = item.previousDocumentRequests;
+  let documentRequest = item.documentRequest && publishAssessments(item.documentRequest);
+  let previousDocumentRequests = item.previousDocumentRequests?.some(request => request.publishedAssessments)
+    ? item.previousDocumentRequests.map(publishAssessments) : item.previousDocumentRequests;
   if (isTaskTransfer(item)) {
     status = 'Transferred';
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
