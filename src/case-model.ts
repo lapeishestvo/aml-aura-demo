@@ -5,10 +5,10 @@ import type { DocumentRequest } from './document-review';
 
 export const reviewRoles = ['Analyst', 'Manager', 'Compliance officer', 'CCC'] as const;
 export type ReviewRole = typeof reviewRoles[number];
-export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Documents check' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
+export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
-export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'provided' | 'missing' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
+export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
@@ -71,10 +71,6 @@ export function validationError(item: ReviewCase): string {
     return '';
   }
   if (item.status === 'Info review' && item.edd === 3) return item.form.decision ? 'Send the case to the compliance officer.' : '';
-  if (item.status === 'Documents check') {
-    if (!['provided', 'missing'].includes(item.form.documents)) return 'Select whether the client provided documents.';
-    return item.form.decision ? 'Complete the documents check before choosing a case decision.' : '';
-  }
   const allowed: Decision[] = item.status === 'Initial review' ? ['true-positive', 'false-positive'] : infoReviewOptions(item).map(option => option.value);
   if (!allowed.includes(item.form.decision) || (item.form.decision === 'true-positive' && !item.form.next)) return 'Select how to proceed with the case.';
   if (isEscalation(item.form) && !item.form.escalateTo) return 'Select who to escalate the case to.';
@@ -95,7 +91,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
     resolution = 'Transferred to ' + transfer.to;
   }
-  else if (item.status === 'Task review' || (item.status === 'Documents check' && form.documents === 'provided')) status = 'Info review';
+  else if (item.status === 'Task review') status = 'Info review';
   else if (item.status === 'CCC review') {
     status = 'Closed';
     resolution = form.decision === 'suspicious-report' ? 'Closed as suspicious and report recorded' : 'Client is no longer suspicious';
@@ -122,7 +118,6 @@ export function advanceCase(item: ReviewCase): ReviewCase {
       ? {edd, mode: 'text', documentTypes: [], requestedAt}
       : {edd, documentTypes: [...form.requestedDocuments], typology: form.typology || undefined, requestedAt};
   }
-  else if (item.status === 'Documents check' && form.documents === 'missing') { status = 'Waiting for documents'; resolution = 'Reminder recorded — send it via CRM chat'; }
   else if (item.edd === 3 && item.status === 'Info review') { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
   else if (isEscalation(form)) { status = 'Escalated'; resolution = 'Escalated to ' + form.escalateTo; }
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
@@ -177,7 +172,7 @@ export function createCases(): ReviewCase[] {
     accounts: [account('hl-01','Cuenta Transporte','Active','$1,720,850'),account('hl-02','Cuenta Combustible','Pending closure','$35,600','Compliance review')],
     apartado: [account('hl-03','Reserva operativa','Active','$65,000')],
   });
-  const statuses: CaseStatus[] = ['Initial review','Documents check','Documents check'];
+  const statuses: CaseStatus[] = ['Initial review','Task review','Task review'];
   return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm(), previousDocumentRequests:index === 2 ? sampleEdd3History() : undefined, documentRequest:index ? sampleRequest(index === 2) : undefined }));
 }
 

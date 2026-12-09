@@ -103,20 +103,14 @@ export class CasePanel {
   readonly waiting = computed(() => ['Waiting for documents', 'Waiting for clarification'].includes(this.item().status));
   readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
   readonly escalating = computed(() => isEscalation(this.item().form));
-  readonly documentsCheck = computed(() => this.item().status === 'Documents check');
   readonly finalDocumentsCheck = computed(() => this.infoReview() && this.item().edd === 3);
-  readonly documentChoices = computed(() => this.taskReview() ? [
+  readonly taskChoices = [
     { value: 'relevant' as const, label: 'The client provided relevant information' },
     { value: 'irrelevant' as const, label: 'Task is irrelevant to the case' },
-  ] : [
-    { value: 'provided' as const, label: 'Client provided documents' },
-    { value: 'missing' as const, label: 'No documents from the client' },
-  ]);
+  ];
   readonly options = computed(() => infoReviewOptions(this.item()));
   readonly hint = computed(() => this.finalDocumentsCheck()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
-    : this.documentsCheck() && this.item().form.documents === 'missing'
-    ? 'Send the reminder via CRM chat'
     : this.infoReview() && this.item().form.decision === 'clarification'
       ? 'Ask the client for clarification via CRM chat' : '');
   readonly buttonLabel = computed(() => {

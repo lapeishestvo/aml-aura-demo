@@ -63,10 +63,10 @@
         <h3 class="decision-title">Follow-up</h3>
         <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
-        @if (taskReview() || infoReview() || documentsCheck() || complianceDocumentsReview()) {
+        @if (taskReview() || infoReview() || complianceDocumentsReview()) {
           @if (item().documentRequest; as request) {
             <h3 class="decision-title">{{ taskReview() || infoReview() || item().edd > 1 ? 'EDD-' + item().edd + ' request' : 'Request' }}</h3>
-            <aml-request-review [request]="request" [mode]="taskReview() || documentsCheck() ? 'summary' : infoReview() ? 'upload' : 'standard'" (changeReview)="reviewChange.emit($event)" />
+            <aml-request-review [request]="request" [mode]="taskReview() ? 'summary' : infoReview() ? 'upload' : 'standard'" (changeReview)="reviewChange.emit($event)" />
           }
         }
         <h3 class="decision-title">Decision</h3>
@@ -100,9 +100,9 @@
               }
             </div>
           } @else {
-            @if (!infoReview()) {
-            <div class="control-group vertical" role="radiogroup" aria-label="Client documents">
-              @for (option of documentChoices(); track option.value) {
+            @if (taskReview()) {
+            <div class="control-group vertical" role="radiogroup" aria-label="Task relevance">
+              @for (option of taskChoices; track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.documents === option.value ? '' : null">
                   <span auraCellStart><input auraRadioButton size="m" type="radio" name="client-documents" [value]="option.value" [checked]="item().form.documents === option.value" (change)="formChange.emit({documents: option.value, decision: '', next: '', escalateTo: '', transferTo: '', problemDescription: ''})"></span>
                   <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ option.label }}</span></span></span>
