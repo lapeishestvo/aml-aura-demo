@@ -17,6 +17,12 @@ export interface ReviewCase { backSteps?: ReviewStep[]; id: string; role: Review
 export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
+export function currentRequestMode(item: ReviewCase) {
+  if (item.status === 'Task review') return 'summary';
+  if (item.status === 'Info review') return 'upload';
+  if (item.status === 'Documents review' && item.role === 'Compliance officer') return 'standard';
+  return 'history';
+}
 export function requestHistory(item: ReviewCase): DocumentRequest[] {
   if (item.edd < 2) return [];
   const history = [...(item.previousDocumentRequests ?? [])];

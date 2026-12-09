@@ -14,7 +14,8 @@ import { DocumentEditor, type EditorData } from './document-editor';
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
-  readonly mode = input<'summary' | 'history' | 'upload' | 'standard'>('standard');
+  readonly editingRequest = input<DocumentRequest>();
+  readonly mode = input.required<'summary' | 'history' | 'upload' | 'standard'>();
   readonly changeReview = output<ReviewChange>();
   private readonly drawer = inject(AuraDrawerService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
@@ -37,13 +38,13 @@ export class RequestReview {
     this.changeReview.emit({documentId, assessment:{status, updated:new Date().toISOString()}});
   }
   setVerdict(documentId: string, status: 'Accepted' | 'Flagged'): void {
-    const previous = requestedAssessment(this.request(), documentId);
+    const previous = requestedAssessment(this.editingRequest() ?? this.request(), documentId);
     const files = assessmentFiles(previous);
     if (!files.length || previous?.status === status) return;
     this.changeReview.emit({documentId, assessment:{status, files, updated:new Date().toISOString()}});
   }
   edit(doc: DocumentType): void {
-    const data = {doc, previous:requestedAssessment(this.request(), doc.id)};
+    const data = {doc, previous:requestedAssessment(this.editingRequest() ?? this.request(), doc.id)};
     const drawer = this.drawer.open<EditorData, Assessment>(DocumentEditor, {data});
     drawer.closed$.subscribe(assessment => {
       if (isDrawerResult(assessment)) this.changeReview.emit({documentId:doc.id, assessment});

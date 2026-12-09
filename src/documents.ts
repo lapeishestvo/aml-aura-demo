@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RequestReview } from './request-review';
-import type { DocumentRequest, ReviewChange } from './document-review';
+import { currentRequestMode, type ReviewCase } from './case-model';
+import type { ReviewChange } from './document-review';
 import { supportingDocumentGroups } from './document-review';
 
 @Component({
@@ -19,14 +20,15 @@ import { supportingDocumentGroups } from './document-review';
     </section>
     <section class="info-section"><h3>Supporting documents</h3>
       @for (group of groups(); track group.previousIndex) {
-        <aml-request-review [request]="group.request" (changeReview)="reviewChange.emit({change:$event, previousIndex:group.previousIndex})" />
+        <aml-request-review [request]="group.request" [mode]="group.previousIndex === undefined ? requestMode() : 'history'"
+          [editingRequest]="item().documentRequest" (changeReview)="reviewChange.emit($event)" />
       } @empty { <p class="empty-documents">Nothing yet</p> }
     </section>
     <div class="page-spacer"></div>`,
 })
 export class DocumentsPage {
-  readonly request = input<DocumentRequest>();
-  readonly previousRequests = input<DocumentRequest[]>([]);
-  readonly reviewChange = output<{change: ReviewChange; previousIndex?: number}>();
-  readonly groups = computed(() => supportingDocumentGroups(this.request(), this.previousRequests()));
+  readonly item = input.required<ReviewCase>();
+  readonly reviewChange = output<ReviewChange>();
+  readonly requestMode = computed(() => currentRequestMode(this.item()));
+  readonly groups = computed(() => supportingDocumentGroups(this.item().documentRequest, this.item().previousDocumentRequests ?? []));
 }

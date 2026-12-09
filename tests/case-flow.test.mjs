@@ -662,3 +662,15 @@ test('An uploaded invoice appears in the company profile only after a successful
   assert.equal(profile(sent).length,1);
   assert.equal(profile(sent)[0].request.assessments.invoice.status,'Missing');
 });
+
+test('Document actions follow the case stage and switch to history when starting EDD-2', () => {
+  const { currentRequestMode, moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const task = createCases()[1];
+  assert.equal(currentRequestMode(task), 'summary');
+  const review = confirmRelevance(task);
+  assert.equal(currentRequestMode(review), 'upload');
+  const request = advanceCase(ready(review, {decision:'edd2'}));
+  assert.equal(currentRequestMode(request), 'history');
+  assert.equal(currentRequestMode(moveCaseBack(request)), 'upload');
+  assert.equal(currentRequestMode(createComplianceDocumentsCase()), 'standard');
+});

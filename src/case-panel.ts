@@ -17,7 +17,7 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
+import { currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
@@ -41,6 +41,7 @@ export class CasePanel {
     {originX:'end', originY:'top', overlayX:'end', overlayY:'bottom', offsetY:-4},
   ];
   readonly submitted = output<void>();
+  readonly requestMode = computed(() => currentRequestMode(this.item()));
   readonly previousRequests = computed(() => requestHistory(this.item()));
   readonly taskReview = computed(() => this.item().status === 'Task review');
   readonly infoReview = computed(() => this.item().status === 'Info review');

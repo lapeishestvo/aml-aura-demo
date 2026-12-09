@@ -133,14 +133,9 @@ class AmlApp {
     const remaining = reviewErrors(updated);
     this.panelErrors.update(shown => Object.fromEntries(Object.entries(remaining).filter(([key]) => key in shown)));
   }
-  updateReview(id: string, change: ReviewChange, previousIndex?: number): void {
+  updateReview(id: string, change: ReviewChange): void {
     this.cases.update(items => items.map(item => {
       if (item.id !== id) return item;
-      if (previousIndex !== undefined) {
-        const previousDocumentRequests = item.previousDocumentRequests?.map((request, i) =>
-          i === previousIndex ? recordAssessment(request, change) : request);
-        return {...item, previousDocumentRequests};
-      }
       return item.documentRequest ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item;
     }));
   }
