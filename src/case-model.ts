@@ -31,6 +31,16 @@ export function moveCaseBack(item: ReviewCase): ReviewCase {
   const step = previousStep(item);
   return step ? {...item, ...step, backSteps:item.backSteps?.slice(0, -1)} : item;
 }
+const reviewOptions = [
+  {value:'not-suspicious', label:'Client is no longer suspicious'},
+  {value:'clarification', label:'Request client’s clarification'},
+  {value:'edd2', label:'Request additional info (EDD-2)'},
+  {value:'escalate', label:'Escalate case'},
+] as const;
+export function infoReviewOptions(item: ReviewCase) {
+  return reviewOptions.filter(option => option.value !== 'edd2' || item.edd === 1);
+}
+
 export function validationError(item: ReviewCase): string {
   if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
   if (item.status === 'CCC review') return ['not-suspicious', 'suspicious-report'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
@@ -58,7 +68,7 @@ export function validationError(item: ReviewCase): string {
     if (!['provided', 'missing'].includes(item.form.documents)) return 'Select whether the client provided documents.';
     return item.form.decision ? 'Complete the documents check before choosing a case decision.' : '';
   }
-  const allowed: Decision[] = item.status === 'Initial review' ? ['true-positive', 'false-positive'] : ['not-suspicious', 'clarification', 'edd2', 'escalate'];
+  const allowed: Decision[] = item.status === 'Initial review' ? ['true-positive', 'false-positive'] : infoReviewOptions(item).map(option => option.value);
   if (!allowed.includes(item.form.decision) || (item.form.decision === 'true-positive' && !item.form.next)) return 'Select how to proceed with the case.';
   if (isEscalation(item.form) && !item.form.escalateTo) return 'Select who to escalate the case to.';
   return '';

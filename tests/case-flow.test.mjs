@@ -513,8 +513,11 @@ test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout
   const sent = advanceCase(ready(draft, {requestedDocuments:['cfdi']}));
   assert.equal(sent.documentRequest.edd, 2);
   assert.deepEqual(requestHistory(sent), [draft.documentRequest]);
-  const repeat = advanceCase(ready(review,{decision:'edd2'}));
-  assert.deepEqual(requestHistory(repeat), [first,task.documentRequest]);
+  const { infoReviewOptions } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  assert.deepEqual(infoReviewOptions(review).map(option => option.value), ['not-suspicious','clarification','escalate']);
+  const repeat = ready(review,{decision:'edd2'});
+  assert.ok(validationError(repeat));
+  assert.equal(advanceCase(repeat), repeat);
 });
 
 test('EDD-3 retains both earlier requests across document and free-text submissions', () => {
@@ -574,7 +577,7 @@ test('Moving back through nested EDD steps keeps the actual origin and document 
   for (const origin of [createCases()[1], ...createCustomerCareCases()]) {
     const review = advanceCase(ready(origin, {documents:origin.source ? 'relevant' : 'provided'}));
     assert.equal(review.status, 'Info review');
-    if (origin.edd < 3) {
+    if (origin.edd === 1) {
       const draft = advanceCase(ready(review, {decision:'edd2'}));
       const back = moveCaseBack(draft);
       assert.equal(back.status, 'Info review');

@@ -17,7 +17,7 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
+import { infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
@@ -110,12 +110,7 @@ export class CasePanel {
     { value: 'provided' as const, label: 'Client provided documents' },
     { value: 'missing' as const, label: 'No documents from the client' },
   ]);
-  readonly options = computed(() => [
-    { value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious' },
-    { value: 'clarification' as Decision, label: 'Request client’s clarification' },
-    { value: 'edd2' as Decision, label: this.infoReview() ? 'Request additional info (EDD-2)' : 'Request additional documents (EDD-2)' },
-    { value: 'escalate' as Decision, label: 'Escalate case' },
-  ]);
+  readonly options = computed(() => infoReviewOptions(this.item()));
   readonly hint = computed(() => this.finalDocumentsCheck()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
     : this.documentsCheck() && this.item().form.documents === 'missing'
