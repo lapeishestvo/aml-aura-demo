@@ -626,3 +626,18 @@ test('Incomplete submissions identify every missing field independently', () => 
   const request = advanceCase(ready(createCases()[0], {decision:'true-positive', next:'edd1'}));
   assert.deepEqual(reviewErrors(ready(request,{requestedDocuments:['','invoice','']})), {'document-0':'Required field','document-2':'Required field'});
 });
+
+test('Compliance officer reporting requires all three text fields before closing', () => {
+  const { reviewErrors } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const report = ready(createComplianceCase(), {decision:'suspicious-report'});
+  const fields = {operationDescription:'Incoming transfers', suspiciousReason:'Source unclear', followUp:'Committee notified'};
+  assert.deepEqual(Object.keys(reviewErrors(report)).sort(), Object.keys(fields).sort());
+  for (const key of Object.keys(fields)) {
+    const incomplete = ready(report,{...fields,[key]:'  '});
+    assert.deepEqual(reviewErrors(incomplete), {[key]:'Required field'});
+    assert.equal(advanceCase(incomplete), incomplete);
+  }
+  const closed = advanceCase(ready(report,fields));
+  assert.equal(closed.status,'Closed');
+  assert.equal(closed.lastFollowUp, fields.followUp);
+});

@@ -87,9 +87,10 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
   if (!allowed.includes(form.decision)) errors.decision = required;
   if (form.decision === 'true-positive' && !form.next) errors.next = required;
   if (isEscalation(form) && !form.escalateTo) errors.escalateTo = required;
-  if (status === 'CCC review' && form.decision === 'suspicious-report') {
+  if ((status === 'CCC review' || status === 'Compliance officer review') && form.decision === 'suspicious-report') {
     if (!form.operationDescription.trim()) errors.operationDescription = required;
     if (!form.suspiciousReason.trim()) errors.suspiciousReason = required;
+    if (status === 'Compliance officer review' && !form.followUp.trim()) errors.followUp = required;
   }
   return errors;
 }

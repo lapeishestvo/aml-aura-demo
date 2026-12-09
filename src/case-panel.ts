@@ -74,6 +74,7 @@ export class CasePanel {
   readonly complianceDocumentsReview = computed(() => this.item().role === 'Compliance officer' && this.item().status === 'Documents review');
   readonly compliance = computed(() => this.item().status === 'Compliance officer review' || this.complianceDocumentsReview());
   readonly reporting = computed(() => (this.compliance() || this.ccc()) && this.item().form.decision === 'suspicious-report');
+  readonly complianceReport = computed(() => this.reporting() && this.item().status === 'Compliance officer review');
   readonly complianceChoices = computed(() => [
     {value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious'},
     ...this.complianceDocumentsReview() ? [] : [{value: 'edd3' as Decision, label: 'Request additional documents (EDD-3)'}],
