@@ -108,10 +108,13 @@
           }
           @if (hint()) { <div class="case-info" [class.customer-care-info]="infoReview()" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
           @if (escalating()) {
-            <aura-form-field size="m" surface="primary"><aura-select>
-              <aura-select-form-field-trigger placeholder="Escalate to" aria-label="Escalate to" [ngModel]="item().form.escalateTo" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />
-              <ul *auraPanel auraListbox>@for (target of escalationTargets; track target) { <li auraOption [value]="target">{{ target }}</li> }</ul>
-            </aura-select></aura-form-field>
+            <aura-form-field size="m" surface="primary" labelBehavior="float">
+              <aura-label>Escalate to</aura-label>
+              <aura-select>
+                <aura-select-form-field-trigger aria-label="Escalate to" [ngModel]="item().form.escalateTo || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />
+                <ul *auraPanel auraListbox aria-label="Escalate to">@for (target of escalationTargets; track target) { <li auraOption [value]="target">{{ target }}</li> }</ul>
+              </aura-select>
+            </aura-form-field>
           }
           @if (reporting()) {
             <aura-form-field size="m" surface="primary"><input auraInput placeholder="Description of the operation" aria-label="Description of the operation" [ngModel]="item().form.operationDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({operationDescription:$event})"></aura-form-field>
