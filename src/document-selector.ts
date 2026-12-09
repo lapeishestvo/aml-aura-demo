@@ -4,6 +4,8 @@ import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraSelectComponent, AuraSelectComponents } from '@aura-ng/select-v2';
 import { AuraListboxComponents } from '@aura-ng/listbox';
 import { provideDropdownOptions } from '@aura-ng/dropdown';
+import { AuraBadgeDirective } from '@aura-ng/badge';
+import { suggestedDocuments, type CaseTypology } from './case-typologies';
 import { documentTypes, filterDocumentTypes } from './document-types';
 import { flagReasons } from './flag-reasons';
 
@@ -12,7 +14,7 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
 
 @Component({
   selector: 'aml-document-selector', standalone: true,
-  imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents],
+  imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents, AuraBadgeDirective],
   providers: [provideDropdownOptions({classes:'document-select-popover', maxHeight:400, offset:8})],
   template: `
     <aura-form-field size="m" surface="primary" labelBehavior="float" class="document-select-field">
@@ -27,7 +29,15 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
               <ul>
                 @for (doc of group.documents; track doc.id) {
                   <li auraOption [value]="doc" class="document-option">
-                    <span class="document-option-text"><span class="document-option-name">{{ doc.name }}</span><span class="document-option-description">{{ doc.description }}</span></span>
+                    <span class="document-option-text">
+                      <span class="document-option-heading">
+                        <span class="document-option-name">{{ doc.name }}</span>
+                        @if (recommendedIds().has(doc.id)) {
+                          <span auraBadge appearance="accent" surface="secondary" size="s" class="document-typology-badge"><span>{{ typology() }}</span></span>
+                        }
+                      </span>
+                      <span class="document-option-description">{{ doc.description }}</span>
+                    </span>
                   </li>
                 }
               </ul>
@@ -41,6 +51,11 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
 })
 export class DocumentSelector {
   readonly flag = input(false);
+  readonly typology = input<CaseTypology | ''>('');
+  readonly recommendedIds = computed(() => {
+    const typology = this.typology();
+    return new Set(typology && !this.flag() ? suggestedDocuments(typology) : []);
+  });
   readonly value = input('');
   readonly excluded = input<readonly string[]>([]);
   readonly context = input.required<string>();

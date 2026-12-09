@@ -188,6 +188,9 @@ aml-document-selector { display: block; flex: 1; min-width: 0; }
 .document-option > div:empty { display: none; }
 .document-option-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
 .document-option-name { font-size: 15px; line-height: 20px; font-weight: 400; }
+.document-option-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 2px 8px; }
+.document-typology-badge { margin-left: auto; max-width: 100%; }
+.document-typology-badge > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .document-option-description { color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }
 .request-followup .aura-form-field-wrapper { min-height: 88px; padding-block: 10px; }
 .case-outcome { padding: 20px; display: flex; flex-direction: column; gap: 12px; }

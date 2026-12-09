@@ -12,7 +12,7 @@ import { AuraActiveZoneDirective } from '@aura-ng/cdk/directives/active-zone';
 import { RequestReview } from './request-review';
 import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
-import { caseTypologies, suggestedDocuments, type CaseTypology } from './case-typologies';
+import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
 import { edd1Requests, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
@@ -75,11 +75,6 @@ export class CasePanel {
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
   readonly typologies = caseTypologies;
-  selectTypology(typology: CaseTypology): void {
-    if (typology && typology !== this.item().form.typology) {
-      this.formChange.emit({typology, requestedDocuments:suggestedDocuments(typology)});
-    }
-  }
   readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
   otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
   changeRequestedDocument(index: number, value: string): void {

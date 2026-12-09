@@ -30,7 +30,7 @@
             <aura-form-field size="m" surface="primary" labelBehavior="float">
               <aura-label>Case typology</aura-label>
               <aura-select>
-                <aura-select-form-field-trigger aria-label="Case typology" [ngModel]="item().form.typology || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="selectTypology($event)" />
+                <aura-select-form-field-trigger aria-label="Case typology" [ngModel]="item().form.typology || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({typology: $event})" />
                 <ul *auraPanel auraListbox aria-label="Case typology">
                   @for (typology of typologies; track typology) { <li auraOption [value]="typology">{{ typology }}</li> }
                 </ul>
@@ -38,7 +38,7 @@
             </aura-form-field>
             @for (document of item().form.requestedDocuments; track $index; let index = $index) {
               <div class="document-request-row">
-                <aml-document-selector [value]="document" [context]="item().id" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
+                <aml-document-selector [value]="document" [context]="item().id" [typology]="item().form.typology" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
                 @if (item().form.requestedDocuments.length > 1) {
                   <button auraButton appearance="secondary" size="m" type="button" class="remove-request-document" [attr.aria-label]="'Remove document ' + (index + 1)" (click)="removeDocument(index)"><img src="assets/document-remove.svg" width="20" height="20" alt=""></button>
                 }
