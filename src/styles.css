@@ -92,6 +92,7 @@ aml-people, aml-check-details { display: block; }
 .client-island.short-page { min-height: calc(100dvh - 40px); }
 aml-documents, aml-products { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
 .page-spacer { background: var(--color-bg-neutral-primary); flex: 1; min-height: 0; }
+.company-documents-link { display: grid; justify-items: start; gap: 4px; padding: 8px 20px 20px; }
 .document-list { padding: 8px 4px 20px; display: flex; flex-direction: column; gap: 4px; }
 .document-cell[auraCell] { min-height: 48px; height: 48px; padding: 0 8px 0 16px; gap: 12px; }
 .document-cell [auraCellTitle] { font-size: 15px; line-height: 20px; font-weight: 400; }

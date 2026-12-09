@@ -10,16 +10,15 @@ import { AuraButtonComponent } from '@aura-ng/button';
   host: { class: 'documents-page' },
   template: `
     <div class="page-title"><h2>Documents</h2></div>
-    <section class="info-section"><h3>Company documents</h3><div class="document-list">
-      @for (document of documents; track document) {
-        <div auraCell size="m" class="document-cell" twClass="outline-none">
-          <span auraCellStart><img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt=""></span>
-          <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ document }}</span></span></span>
-          <span auraCellEnd><button auraButton appearance="tertiary" size="s" class="download-document" [attr.aria-label]="'Download ' + document" (click)="notice.set(document)"><img src="assets/6993-56381-imgButtonIcon.svg" width="20" height="20" alt=""></button></span>
-        </div>
-      }
-      @if (notice()) { <p class="document-notice" role="status">{{ notice() }}: no file is attached in this demo.</p> }
-    </div></section>
+    <section class="info-section">
+      <h3>Company documents</h3>
+      <div class="company-documents-link">
+        <button type="button" class="text-link" (click)="showKybNotice.set(true)">
+          Documents in KYB admin panel<img src="assets/7168-37907-imgRightIcon.svg" width="16" height="16" alt="">
+        </button>
+        @if (showKybNotice()) { <p class="demo-notice" role="status">The KYB admin panel is not connected in this demo.</p> }
+      </div>
+    </section>
     <section class="info-section"><h3>Supporting documents</h3>
       @if (request(); as current) {
         <aml-request-review [request]="current" [mode]="reviewMode()" (changeReview)="reviewChange.emit({change:$event})" />
@@ -30,6 +29,7 @@ import { AuraButtonComponent } from '@aura-ng/button';
       @if (supportingDocuments().length) { <div class="document-list">
         @for (document of supportingDocuments(); track document) { <div auraCell size="m" class="document-cell" twClass="outline-none"><span auraCellStart><img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt=""></span><span auraCellText><span auraCellTextLine><span auraCellTitle>{{ document }}</span></span></span><span auraCellEnd><button auraButton appearance="tertiary" size="s" class="download-document" [attr.aria-label]="'Download ' + document" (click)="notice.set(document)"><img src="assets/6993-56381-imgButtonIcon.svg" width="20" height="20" alt=""></button></span></div> }
       </div> } @else if (!request() && !previousRequests().length) { <p class="empty-documents">Nothing yet</p> }
+      @if (notice()) { <p class="document-notice" role="status">{{ notice() }}: no file is attached in this demo.</p> }
     </section>
     <div class="page-spacer"></div>`,
 })
@@ -39,6 +39,6 @@ export class DocumentsPage {
   readonly previousRequests = input<DocumentRequest[]>([]);
   readonly reviewChange = output<{change: ReviewChange; previousIndex?: number}>();
   readonly supportingDocuments = input<string[]>([]);
-  readonly documents = ['Certificate', 'Certificate of inscription rpc', 'Company address proof'];
+  readonly showKybNotice = signal(false);
   readonly notice = signal('');
 }
