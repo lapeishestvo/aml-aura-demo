@@ -13,10 +13,9 @@ import { AuraButtonComponent } from '@aura-ng/button';
     <section class="info-section">
       <h3>Company documents</h3>
       <div class="company-documents-link">
-        <button type="button" class="text-link" (click)="showKybNotice.set(true)">
+        <a class="text-link" href="https://pyme-web-admin-prod.prime.diftech.org/kyb-review/9916bfbc-77a4-4d40-be19-f1bf151c117a" target="_blank" rel="noopener noreferrer">
           Documents in KYB admin panel<img src="assets/7168-37907-imgRightIcon.svg" width="16" height="16" alt="">
-        </button>
-        @if (showKybNotice()) { <p class="demo-notice" role="status">The KYB admin panel is not connected in this demo.</p> }
+        </a>
       </div>
     </section>
     <section class="info-section"><h3>Supporting documents</h3>
@@ -39,6 +38,5 @@ export class DocumentsPage {
   readonly previousRequests = input<DocumentRequest[]>([]);
   readonly reviewChange = output<{change: ReviewChange; previousIndex?: number}>();
   readonly supportingDocuments = input<string[]>([]);
-  readonly showKybNotice = signal(false);
   readonly notice = signal('');
 }
