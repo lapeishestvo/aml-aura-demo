@@ -515,3 +515,23 @@ test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout
   assert.deepEqual(edd1Requests(sent), [draft.documentRequest]);
   assert.deepEqual(edd1Requests({...sent, edd:3}), []);
 });
+
+test('Changing availability clears the files and verdict, and saving an upload replaces availability', () => {
+  const { recordAssessment, requestedAssessment, assessmentFiles } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const initial = createCases()[1].documentRequest;
+  const [documentId] = initial.documentTypes;
+  const file = {id:'scan', name:'invoice.pdf', blob:new Blob(['scan'])};
+  const updated = '2026-12-09';
+  for (const status of ['Missing', 'Not required']) {
+    for (const verdict of ['Provided', 'Accepted', 'Flagged']) {
+      const uploaded = {status:verdict, files:[file], updated};
+      const submitted = recordAssessment(initial,{documentId, assessment:uploaded});
+      const unavailable = recordAssessment(submitted,{documentId, assessment:{status,updated}});
+      assert.deepEqual(requestedAssessment(unavailable,documentId), {status,updated});
+      assert.deepEqual(assessmentFiles(requestedAssessment(unavailable,documentId)), []);
+      assert.equal(recordAssessment(unavailable,{documentId, assessment:{...uploaded,files:[]}}), unavailable);
+      const again = recordAssessment(unavailable,{documentId, assessment:uploaded});
+      assert.deepEqual(requestedAssessment(again,documentId), uploaded);
+    }
+  }
+});

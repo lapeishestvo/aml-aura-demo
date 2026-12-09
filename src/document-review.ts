@@ -3,10 +3,11 @@ import type { CaseTypology } from './case-typologies';
 export interface DocumentPage { id: string; name: string; image: Blob; }
 export interface DocumentFile { id: string; name: string; blob: Blob; }
 export type Verdict = 'Accepted' | 'Flagged' | 'Provided';
+export type UnprovidedStatus = 'Not required' | 'Missing';
 export type Assessment =
   | { status: Verdict; files: DocumentFile[]; reason?: string; updated: string }
   | { status: Verdict; pages: DocumentPage[]; reason?: string; updated: string }
-  | { status: 'Not required'; updated: string };
+  | { status: UnprovidedStatus; updated: string };
 type StoredAssessment = Assessment | { status: 'Replaced'; replacement: string; updated: string };
 export interface DocumentRequest {
   edd?: number;
@@ -33,6 +34,10 @@ export function requestedAssessment(request: DocumentRequest, documentId: string
 
 export function recordAssessment(request: DocumentRequest, {documentId, assessment}: ReviewChange): DocumentRequest {
   if (!request.documentTypes.includes(documentId)) return request;
-  if (assessment.status !== 'Not required' && !assessmentFiles(assessment).length) return request;
+  if (assessment.status === 'Not required' || assessment.status === 'Missing') {
+    assessment = {status:assessment.status, updated:assessment.updated};
+  } else if (!assessmentFiles(assessment).length) {
+    return request;
+  }
   return {...request, assessments:{...request.assessments, [documentId]:assessment}};
 }

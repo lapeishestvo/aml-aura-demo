@@ -1,0 +1,52 @@
+<section class="review-rows" [class.step-review]="mode() !== 'standard'" [class.chat-request]="freeText()" [class.editable-documents]="!freeText() && mode() !== 'summary'" [attr.aria-label]="freeText() ? 'Requested information' : 'Requested documents'">
+  @if (freeText() || mode() !== 'summary') {
+    <time [attr.datetime]="request().requestedAt">{{ request().requestedAt | date:'MMMM d':'':'en-US' }}</time>
+  }
+  @if (freeText()) {
+    <div class="case-info" role="note">Free-text request in CRM chat</div>
+  }
+  @for (row of rows(); track row.doc.id) {
+    <div class="review-row">
+      <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
+      <div class="review-summary">
+        <div class="review-name">{{ row.doc.name }}</div>
+        @if (mode() === 'summary') {
+          <div class="review-date">{{ row.assessment ? '' : 'Requested ' }}{{ (row.assessment?.updated || request().requestedAt) | date:'MMMM d':'':'en-US' }}</div>
+        }
+      </div>
+      @if (mode() === 'summary') {
+        @if (row.assessment; as assessment) {
+          <span class="doc-chip summary-status" [attr.data-status]="assessment.status">{{ assessment.status }}</span>
+        }
+      } @else {
+        <div class="review-actions">
+          @if (row.verdict; as verdict) {
+            <button class="doc-chip" type="button" [attr.data-status]="verdict" [cdkMenuTriggerFor]="verdictMenu" [cdkMenuPosition]="positions" [attr.aria-label]="row.doc.name + ': ' + verdict">
+              {{ verdict }}<span class="chip-chevron" aria-hidden="true"></span>
+            </button>
+            <ng-template #verdictMenu>
+              <div cdkMenu class="document-status-menu">
+                @for (choice of verdictChoices; track choice) {
+                  <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="verdict === choice" (cdkMenuItemTriggered)="setVerdict(row.doc.id, choice)">{{ choice }}</button>
+                }
+                <button type="button" class="edit-document" cdkMenuItem (cdkMenuItemTriggered)="edit(row.doc)">Open and edit</button>
+              </div>
+            </ng-template>
+          } @else {
+            <button class="doc-chip" type="button" [attr.aria-label]="'Upload ' + row.doc.name" (click)="edit(row.doc)"><img src="assets/upload-file.svg" width="16" height="16" alt="">Upload</button>
+          }
+          <button class="doc-chip availability" type="button" [attr.data-status]="row.availability" [cdkMenuTriggerFor]="availabilityMenu" [cdkMenuPosition]="positions" [attr.aria-label]="row.doc.name + ': ' + row.availability">
+            {{ row.availability }}<span class="chip-chevron" aria-hidden="true"></span>
+          </button>
+          <ng-template #availabilityMenu>
+            <div cdkMenu class="document-status-menu">
+              @for (choice of availabilityChoices; track choice) {
+                <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="row.availability === choice" (cdkMenuItemTriggered)="setUnavailable(row.doc.id, choice)">{{ choice }}</button>
+              }
+            </div>
+          </ng-template>
+        </div>
+      }
+    </div>
+  }
+</section>
