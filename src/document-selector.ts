@@ -17,10 +17,10 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
   imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents, AuraBadgeDirective],
   providers: [provideDropdownOptions({classes:'document-select-popover', maxHeight:400, offset:8})],
   template: `
-    <aura-form-field size="m" surface="primary" labelBehavior="float" class="document-select-field">
+    <aura-form-field [class.field-invalid]="fieldError()" size="m" surface="primary" labelBehavior="float" class="document-select-field">
       <aura-label>{{ flag() ? 'Flag' : 'Document' }}</aura-label>
       <aura-select #select="auraSelect" [compareWith]="compareDocuments">
-        <input auraSelectInputTrigger [attr.aria-label]="label()" [displayWith]="displayDocument"
+        <input auraSelectInputTrigger [attr.aria-label]="label()" [attr.aria-invalid]="fieldError() ? true : null" [attr.aria-describedby]="fieldError() ? errorId() : null" [displayWith]="displayDocument"
           [ngModel]="selected()" [ngModelOptions]="{standalone:true}" (ngModelChange)="selectionChange.emit($event?.id || '')"
           (queryChange)="query.set($event)">
         <ul *auraPanel auraListbox class="document-options" [attr.aria-label]="flag() ? 'Flag reasons' : 'Document types'">
@@ -47,9 +47,12 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
       </aura-select>
       <img auraSuffix [src]="select.isOpen() ? 'assets/document-chevron-open.svg' : 'assets/document-chevron.svg'" width="20" height="20" alt="" class="document-select-chevron" (click)="$event.stopPropagation(); select.toggle()">
     </aura-form-field>
+    @if (fieldError()) { <p class="field-error" [id]="errorId()" role="alert">{{ fieldError() }}</p> }
   `,
 })
 export class DocumentSelector {
+  readonly fieldError = input('');
+  readonly errorId = input('');
   readonly flag = input(false);
   readonly typology = input<CaseTypology | ''>('');
   readonly recommendedIds = computed(() => {

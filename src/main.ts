@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
-import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, validationError, type ReviewRole, type Person, type ReviewForm } from './case-model';
+import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -100,7 +100,7 @@ class AmlApp {
   readonly profile = computed(() => this.currentCase()?.profile);
   readonly copied = signal(false);
   readonly reportNotice = signal(false);
-  readonly panelError = signal('');
+  readonly panelErrors = signal<ReviewErrors>({});
   readonly navigation = [
     { id: 'case', label: 'Case' }, { id: 'company-profile', label: 'Company profile' },
     { id: 'documents', label: 'Documents' }, { id: 'products', label: 'Products' },
@@ -124,12 +124,14 @@ class AmlApp {
     this.selectCase(this.visibleCases()[0]?.id ?? '');
     this.active.set('case');
   }
-  selectCase(id: string): void { this.selectedCaseId.set(id); this.panelError.set(''); this.copied.set(false); this.reportNotice.set(false); }
+  selectCase(id: string): void { this.selectedCaseId.set(id); this.panelErrors.set({}); this.copied.set(false); this.reportNotice.set(false); }
   updateForm(patch: Partial<ReviewForm>): void {
     const current = this.currentCase();
     if (!current) return;
-    this.cases.update(items => items.map(item => item.id === current.id ? { ...item, form: { ...item.form, ...patch } } : item));
-    this.panelError.set('');
+    const updated = {...current, form:{...current.form, ...patch}};
+    this.cases.update(items => items.map(item => item.id === current.id ? updated : item));
+    const remaining = reviewErrors(updated);
+    this.panelErrors.update(shown => Object.fromEntries(Object.entries(remaining).filter(([key]) => key in shown)));
   }
   updateReview(id: string, change: ReviewChange, previousIndex?: number): void {
     this.cases.update(items => items.map(item => {
@@ -145,14 +147,14 @@ class AmlApp {
   moveBack(): void {
     const id = this.selectedCaseId();
     this.cases.update(items => items.map(item => item.id === id ? moveCaseBack(item) : item));
-    this.panelError.set('');
+    this.panelErrors.set({});
   }
   submitCase(): void {
     const item = this.currentCase();
     if (!item) return;
-    const error = validationError(item);
-    this.panelError.set(error);
-    if (!error) {
+    const errors = reviewErrors(item);
+    this.panelErrors.set(errors);
+    if (!Object.keys(errors).length) {
       this.cases.update(items => items.map(candidate => candidate.id === item.id ? advanceCase(candidate) : candidate));
       if (!this.visibleCases().some(candidate => candidate.id === this.selectedCaseId())) this.selectCase(this.visibleCases()[0]?.id ?? '');
     }

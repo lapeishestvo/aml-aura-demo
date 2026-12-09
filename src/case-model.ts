@@ -41,40 +41,61 @@ export function infoReviewOptions(item: ReviewCase) {
   return reviewOptions.filter(option => option.value !== 'edd2' || item.edd === 1);
 }
 
-export function validationError(item: ReviewCase): string {
-  if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
-  if (item.status === 'CCC review') {
-    if (item.form.decision === 'not-suspicious') return '';
-    if (item.form.decision !== 'suspicious-report') return 'Select how to proceed with the case.';
-    if (!item.form.operationDescription.trim()) return 'Describe the operation.';
-    if (!item.form.suspiciousReason.trim()) return 'Explain why the act or operation is suspicious.';
-    return '';
+type ReviewField = keyof ReviewForm | `document-${number}` | 'case';
+export type ReviewErrors = Partial<Record<ReviewField, string>>;
+const required = 'Required field';
+
+export function reviewErrors(item: ReviewCase): ReviewErrors {
+  const {status, form} = item;
+  if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(status)) {
+    return {case:'This case is not awaiting an analyst action.'};
   }
-  if (item.role === 'Compliance officer' && ['Compliance officer review', 'Documents review'].includes(item.status)) {
-    const allowed: Decision[] = item.status === 'Documents review' ? ['not-suspicious', 'suspicious-report', 'escalate-ccc'] : ['not-suspicious', 'edd3', 'suspicious-report', 'escalate-ccc'];
-    return allowed.includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
+  const errors: ReviewErrors = {};
+  if (status === 'Documents request') {
+    if (form.requestMode === 'text') return errors;
+    const seen = new Set<string>();
+    if (!form.requestedDocuments.length) errors['document-0'] = required;
+    form.requestedDocuments.forEach((id, index) => {
+      if (!documentTypes.some(doc => doc.id === id)) errors[`document-${index}`] = required;
+      else if (seen.has(id)) errors[`document-${index}`] = 'Select each document type only once.';
+      seen.add(id);
+    });
+    return errors;
   }
-  if (item.status === 'Manager review') return ['de-escalate', 'escalate-compliance'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
-  if (item.status === 'Documents request') {
-    if (item.form.requestMode === 'text') return '';
-    const requested = item.form.requestedDocuments;
-    if (!requested.length || requested.some(id => !documentTypes.some(doc => doc.id === id))) return 'Select a document for every request row.';
-    return new Set(requested).size === requested.length ? '' : 'Select each document type only once.';
-  }
-  if (item.status === 'Task review') {
-    if (!['relevant', 'irrelevant'].includes(item.form.documents)) return 'Select whether the task is relevant to the case.';
-    if (item.form.decision) return 'Complete task review before choosing a case decision.';
-    if (item.form.documents === 'irrelevant') {
-      if (!['Customer Care', 'Anti-fraud'].includes(item.form.transferTo)) return 'Select who to transfer the task to.';
-      if (!item.form.problemDescription?.trim()) return 'Add a comment explaining why you are transferring the task.';
+  if (status === 'Task review') {
+    if (!['relevant', 'irrelevant'].includes(form.documents)) errors.documents = required;
+    if (form.decision) errors.case = 'Complete task review before choosing a case decision.';
+    if (form.documents === 'irrelevant') {
+      if (!['Customer Care', 'Anti-fraud'].includes(form.transferTo)) errors.transferTo = required;
+      if (!form.problemDescription?.trim()) errors.problemDescription = required;
     }
-    return '';
+    return errors;
   }
-  if (item.status === 'Info review' && item.edd === 3) return item.form.decision ? 'Send the case to the compliance officer.' : '';
-  const allowed: Decision[] = item.status === 'Initial review' ? ['true-positive', 'false-positive'] : infoReviewOptions(item).map(option => option.value);
-  if (!allowed.includes(item.form.decision) || (item.form.decision === 'true-positive' && !item.form.next)) return 'Select how to proceed with the case.';
-  if (isEscalation(item.form) && !item.form.escalateTo) return 'Select who to escalate the case to.';
-  return '';
+  if (status === 'Info review' && item.edd === 3) {
+    return form.decision ? {case:'Send the case to the compliance officer.'} : {};
+  }
+
+  let allowed: readonly Decision[];
+  switch (status) {
+    case 'CCC review': allowed = ['not-suspicious','suspicious-report']; break;
+    case 'Compliance officer review': allowed = ['not-suspicious','edd3','suspicious-report','escalate-ccc']; break;
+    case 'Documents review': allowed = ['not-suspicious','suspicious-report','escalate-ccc']; break;
+    case 'Manager review': allowed = ['de-escalate','escalate-compliance']; break;
+    case 'Initial review': allowed = ['true-positive','false-positive']; break;
+    default: allowed = infoReviewOptions(item).map(option => option.value);
+  }
+  if (!allowed.includes(form.decision)) errors.decision = required;
+  if (form.decision === 'true-positive' && !form.next) errors.next = required;
+  if (isEscalation(form) && !form.escalateTo) errors.escalateTo = required;
+  if (status === 'CCC review' && form.decision === 'suspicious-report') {
+    if (!form.operationDescription.trim()) errors.operationDescription = required;
+    if (!form.suspiciousReason.trim()) errors.suspiciousReason = required;
+  }
+  return errors;
+}
+
+export function validationError(item: ReviewCase): string {
+  return Object.values(reviewErrors(item))[0] ?? '';
 }
 export function advanceCase(item: ReviewCase): ReviewCase {
   if (validationError(item)) return item;

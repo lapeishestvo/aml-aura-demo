@@ -51,7 +51,7 @@
             </aura-form-field>
             @for (document of item().form.requestedDocuments; track $index; let index = $index) {
               <div class="document-request-row">
-                <aml-document-selector [value]="document" [context]="item().id" [typology]="item().form.typology" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
+                <aml-document-selector [fieldError]="errors()[`document-${index}`] || ''" [errorId]="'error-document-' + index" [value]="document" [context]="item().id" [typology]="item().form.typology" [excluded]="otherDocuments(index)" [label]="'Document ' + (index + 1)" (selectionChange)="changeRequestedDocument(index, $event)" />
                 @if (item().form.requestedDocuments.length > 1) {
                   <button auraButton appearance="secondary" size="m" type="button" class="remove-request-document" [attr.aria-label]="'Remove document ' + (index + 1)" (click)="removeDocument(index)"><img src="assets/document-remove.svg" width="20" height="20" alt=""></button>
                 }
@@ -72,7 +72,7 @@
         <h3 class="decision-title">Decision</h3>
         <div class="decision-fields">
           @if (initial()) {
-            <div class="control-group vertical" role="radiogroup" aria-label="Decision">
+            <div class="control-group vertical" role="radiogroup" aria-label="Decision" [attr.aria-invalid]="errors().decision ? true : null" [attr.aria-describedby]="errors().decision ? 'error-decision' : null">
               @for (option of [{value: 'true-positive', label: 'Potentially true positive'}, {value: 'false-positive', label: 'False positive'}]; track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.decision === option.value ? '' : null">
                   <span auraCellStart><input auraRadioButton size="m" type="radio" name="decision" [value]="option.value" [checked]="item().form.decision === option.value" (change)="changeDecision($any(option.value))"></span>
@@ -80,8 +80,9 @@
                 </label>
               }
             </div>
+            @if (errors().decision; as message) { <p class="field-error" id="error-decision" role="alert">{{ message }}</p> }
             @if (item().form.decision === 'true-positive') {
-              <div class="control-group vertical" role="radiogroup" aria-label="Next action">
+              <div class="control-group vertical" role="radiogroup" aria-label="Next action" [attr.aria-invalid]="errors().next ? true : null" [attr.aria-describedby]="errors().next ? 'error-next' : null">
                 @for (option of [{value:'edd1',label:'Start EDD-1'}, {value:'escalate',label:'Escalate'}]; track option.value) {
                   <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.next === option.value ? '' : null">
                     <span auraCellStart><input auraRadioButton size="m" type="radio" name="next-action" [value]="option.value" [checked]="item().form.next === option.value" (change)="formChange.emit({next: $any(option.value), escalateTo: ''})"></span>
@@ -89,9 +90,10 @@
                   </label>
                 }
               </div>
+              @if (errors().next; as message) { <p class="field-error" id="error-next" role="alert">{{ message }}</p> }
             }
           } @else if (manager() || compliance() || ccc()) {
-            <div class="control-group vertical" role="radiogroup" aria-label="Decision">
+            <div class="control-group vertical" role="radiogroup" aria-label="Decision" [attr.aria-invalid]="errors().decision ? true : null" [attr.aria-describedby]="errors().decision ? 'error-decision' : null">
               @for (option of reviewChoices(); track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.decision === option.value ? '' : null">
                   <span auraCellStart><input auraRadioButton size="m" type="radio" name="decision" [value]="option.value" [checked]="item().form.decision === option.value" (change)="changeDecision(option.value)"></span>
@@ -99,9 +101,10 @@
                 </label>
               }
             </div>
+            @if (errors().decision; as message) { <p class="field-error" id="error-decision" role="alert">{{ message }}</p> }
           } @else {
             @if (taskReview()) {
-            <div class="control-group vertical" role="radiogroup" aria-label="Task relevance">
+            <div class="control-group vertical" role="radiogroup" aria-label="Task relevance" [attr.aria-invalid]="errors().documents ? true : null" [attr.aria-describedby]="errors().documents ? 'error-documents' : null">
               @for (option of taskChoices; track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.documents === option.value ? '' : null">
                   <span auraCellStart><input auraRadioButton size="m" type="radio" name="client-documents" [value]="option.value" [checked]="item().form.documents === option.value" (change)="formChange.emit({documents: option.value, decision: '', next: '', escalateTo: '', transferTo: '', problemDescription: ''})"></span>
@@ -109,9 +112,10 @@
                 </label>
               }
             </div>
+            @if (errors().documents; as message) { <p class="field-error" id="error-documents" role="alert">{{ message }}</p> }
             }
             @if (infoReview() && !finalDocumentsCheck()) {
-            <div class="control-group vertical" role="radiogroup" aria-label="Decision">
+            <div class="control-group vertical" role="radiogroup" aria-label="Decision" [attr.aria-invalid]="errors().decision ? true : null" [attr.aria-describedby]="errors().decision ? 'error-decision' : null">
               @for (option of options(); track option.value) {
                 <label auraCell size="m" class="action-control" twClass="outline-none" [attr.data-selected]="item().form.decision === option.value ? '' : null">
                   <span auraCellStart><input auraRadioButton size="m" type="radio" name="decision" [value]="option.value" [checked]="item().form.decision === option.value" (change)="changeDecision(option.value)"></span>
@@ -119,26 +123,30 @@
                 </label>
               }
             </div>
+            @if (errors().decision; as message) { <p class="field-error" id="error-decision" role="alert">{{ message }}</p> }
           }
           }
           @if (hint()) { <div class="case-info" [class.customer-care-info]="infoReview()" role="note"><span class="case-info-icon" aria-hidden="true"></span><span>{{ hint() }}</span></div> }
           @if (escalating()) {
-            <aura-form-field size="m" surface="primary" labelBehavior="float">
+            <aura-form-field [class.field-invalid]="errors().escalateTo" size="m" surface="primary" labelBehavior="float">
               <aura-label>Escalate to</aura-label>
               <aura-select>
-                <aura-select-form-field-trigger aria-label="Escalate to" [ngModel]="item().form.escalateTo || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />
+                <aura-select-form-field-trigger aria-label="Escalate to" [attr.aria-invalid]="errors().escalateTo ? true : null" [attr.aria-describedby]="errors().escalateTo ? 'error-escalateTo' : null" [ngModel]="item().form.escalateTo || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({escalateTo:$event})" />
                 <ul *auraPanel auraListbox aria-label="Escalate to">@for (target of escalationTargets; track target) { <li auraOption [value]="target">{{ target }}</li> }</ul>
               </aura-select>
             </aura-form-field>
+            @if (errors().escalateTo; as message) { <p class="field-error" id="error-escalateTo" role="alert">{{ message }}</p> }
           }
           @if (reporting()) {
-            <aura-form-field size="m" surface="primary"><input auraInput [required]="ccc()" [placeholder]="ccc() ? 'Description of the operation *' : 'Description of the operation'" aria-label="Description of the operation" [ngModel]="item().form.operationDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({operationDescription:$event})"></aura-form-field>
-            <aura-form-field size="m" surface="primary"><input auraInput [required]="ccc()" [placeholder]="ccc() ? 'Why the act or operation is suspicious *' : 'Why the act or operation is suspicious'" aria-label="Why the act or operation is suspicious" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
+            <aura-form-field [class.field-invalid]="errors().operationDescription" size="m" surface="primary"><input auraInput [attr.aria-required]="ccc() || null" [placeholder]="ccc() ? 'Description of the operation *' : 'Description of the operation'" aria-label="Description of the operation" [attr.aria-invalid]="errors().operationDescription ? true : null" [attr.aria-describedby]="errors().operationDescription ? 'error-operationDescription' : null" [ngModel]="item().form.operationDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({operationDescription:$event})"></aura-form-field>
+            @if (errors().operationDescription; as message) { <p class="field-error" id="error-operationDescription" role="alert">{{ message }}</p> }
+            <aura-form-field [class.field-invalid]="errors().suspiciousReason" size="m" surface="primary"><input auraInput [attr.aria-required]="ccc() || null" [placeholder]="ccc() ? 'Why the act or operation is suspicious *' : 'Why the act or operation is suspicious'" aria-label="Why the act or operation is suspicious" [attr.aria-invalid]="errors().suspiciousReason ? true : null" [attr.aria-describedby]="errors().suspiciousReason ? 'error-suspiciousReason' : null" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
+            @if (errors().suspiciousReason; as message) { <p class="field-error" id="error-suspiciousReason" role="alert">{{ message }}</p> }
           }
           <aura-form-field size="m" surface="primary" class="followup-field"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
         </div>
       }
-      @if (error()) { <p class="case-validation" role="alert">{{ error() }}</p> }
+      @if (errors().case; as message) { <p class="case-validation" role="alert">{{ message }}</p> }
       <footer class="case-action-footer">
         @if (transferring()) {
           <button auraButton appearance="primary" size="l" type="button" class="transfer-task-button"
@@ -152,7 +160,7 @@
           <ng-template #transferMenu>
             <section class="transfer-menu" role="dialog" aria-label="Transfer the task to">
               <h3>Transfer the task to</h3>
-              <div class="transfer-targets" role="radiogroup" aria-label="Transfer destination">
+              <div class="transfer-targets" role="radiogroup" aria-label="Transfer destination" [attr.aria-invalid]="errors().transferTo ? true : null" [attr.aria-describedby]="errors().transferTo ? 'error-transferTo' : null">
                 @for (target of transferTargets; track target) {
                   <label auraCell size="s" class="transfer-option" twClass="outline-none" [attr.data-selected]="item().form.transferTo === target ? '' : null">
                     <span auraCellStart><input auraRadioButton size="s" type="radio" name="transfer-destination" [value]="target" [checked]="item().form.transferTo === target" (change)="formChange.emit({transferTo:target})"></span>
@@ -160,16 +168,17 @@
                   </label>
                 }
               </div>
-              <aura-form-field size="s" surface="primary" class="transfer-problem"><input auraInput required placeholder="Few words about the problem *" aria-label="Few words about the problem" [ngModel]="item().form.problemDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({problemDescription:$event})"></aura-form-field>
-              @if (error()) { <p class="transfer-validation" role="alert">{{ error() }}</p> }
+              @if (errors().transferTo; as message) { <p class="field-error" id="error-transferTo" role="alert">{{ message }}</p> }
+              <aura-form-field [class.field-invalid]="errors().problemDescription" size="s" surface="primary" class="transfer-problem"><input auraInput aria-required="true" placeholder="Few words about the problem *" aria-label="Few words about the problem" [attr.aria-invalid]="errors().problemDescription ? true : null" [attr.aria-describedby]="errors().problemDescription ? 'error-problemDescription' : null" [ngModel]="item().form.problemDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({problemDescription:$event})"></aura-form-field>
+              @if (errors().problemDescription; as message) { <p class="field-error" id="error-problemDescription" role="alert">{{ message }}</p> }
               <div class="transfer-actions">
-                <button auraButton appearance="primary" size="s" type="button" [disabled]="transferIncomplete()" (click)="confirmTransfer(transferDropdown)">Transfer and close task</button>
+                <button auraButton appearance="primary" size="s" type="button" (click)="confirmTransfer(transferDropdown)">Transfer and close task</button>
                 <button auraButton appearance="secondary" size="s" type="button" (click)="transferDropdown.open.set(false)">Cancel</button>
               </div>
             </section>
           </ng-template>
         } @else {
-          <button auraButton appearance="primary" [size]="requesting() ? 'm' : 'l'" [class.request-submit]="requesting()" type="submit" [disabled]="incompleteCccReport()">{{ buttonLabel() }}</button>
+          <button auraButton appearance="primary" [size]="requesting() ? 'm' : 'l'" [class.request-submit]="requesting()" type="submit">{{ buttonLabel() }}</button>
         }
       </footer>
     </form>

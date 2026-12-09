@@ -4,7 +4,7 @@ import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraInputComponents } from '@aura-ng/input-v2';
 import { chatHistory, type ChatEntry } from './chat-history';
 
-interface Conversation { draft: string; additions: ChatEntry[]; }
+interface Conversation { draft: string; showError?: boolean; additions: ChatEntry[]; }
 
 @Injectable({providedIn:'root'})
 class CaseChats {
@@ -39,12 +39,12 @@ class CaseChats {
       </div>
     </section>
     <form class="chat-compose" (submit)="$event.preventDefault(); send()">
-      <aura-form-field size="s" surface="primary">
-        <textarea #message auraInput aria-label="Type a message" placeholder="Type a message" [minRows]="2" [maxRows]="2"
+      <aura-form-field [class.field-invalid]="conversation().showError" size="s" surface="primary">
+        <textarea #message auraInput aria-label="Type a message" [attr.aria-invalid]="conversation().showError || null" [attr.aria-describedby]="conversation().showError ? 'error-message' : null" placeholder="Type a message" [minRows]="2" [maxRows]="2"
           [value]="conversation().draft" (input)="setDraft(message.value)" (keydown.enter)="onEnter($event)"></textarea>
       </aura-form-field>
-      <button auraButton size="s" appearance="tertiary" type="submit" aria-label="Send message"
-        [disabled]="!conversation().draft.trim()"><img src="assets/chat-send.svg" width="16" height="16" alt=""></button>
+      @if (conversation().showError) { <p class="field-error" id="error-message" role="alert">Required field</p> }
+      <button auraButton size="s" appearance="tertiary" type="submit" aria-label="Send message"><img src="assets/chat-send.svg" width="16" height="16" alt=""></button>
     </form>`,
 })
 export class CrmChat {
@@ -63,7 +63,7 @@ export class CrmChat {
       history.scrollTop = history.scrollHeight;
     });
   }
-  setDraft(draft: string): void { this.chats.update(this.caseId(), {draft}); }
+  setDraft(draft: string): void { this.chats.update(this.caseId(), {draft, showError:this.conversation().showError && !draft.trim()}); }
   onEnter(event: Event): void {
     const key = event as KeyboardEvent;
     if (key.shiftKey || key.isComposing) return;
@@ -72,13 +72,16 @@ export class CrmChat {
   }
   send(): void {
     const text = this.conversation().draft.trim();
-    if (!text) return;
+    if (!text) {
+      this.chats.update(this.caseId(), {showError:true});
+      return;
+    }
     const now = new Date();
     const date = now.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
     const additions = [...this.conversation().additions];
     const previousDate = [...additions].reverse().find(e => e.kind === 'date') ?? [...chatHistory].reverse().find(e => e.kind === 'date');
     if (previousDate?.text !== date) additions.push({kind:'date', text:date});
     additions.push({kind:'message', author:'Ekaterina Tarasova', time:now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}), text});
-    this.chats.update(this.caseId(), {draft:'', additions});
+    this.chats.update(this.caseId(), {draft:'', additions, showError:false});
   }
 }

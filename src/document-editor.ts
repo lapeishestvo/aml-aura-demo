@@ -25,7 +25,8 @@ export class DocumentEditor {
   readonly loading = signal(false);
   readonly dragging = signal(false);
   readonly error = signal('');
-  readonly canSave = computed(() => !this.loading() && this.files().length > 0);
+  readonly attemptedSave = signal(false);
+  readonly fileMissing = computed(() => this.attemptedSave() && !this.files().length);
   readonly choices = [{value:'Accepted', label:'Accept'}, {value:'Flagged', label:'Flag'}] as const;
 
   dragOver(event: DragEvent): void {
@@ -64,7 +65,9 @@ export class DocumentEditor {
   }
   remove(id: string): void { this.files.update(files => files.filter(file => file.id !== id)); }
   save(): void {
-    if (!this.canSave()) return;
+    if (this.loading()) return;
+    this.attemptedSave.set(true);
+    if (!this.files().length) return;
     const reason = this.verdict() === 'Flagged' && this.saved?.status === 'Flagged' ? this.saved.reason : undefined;
     this.ctx.close({status:this.verdict(), files:this.files(), reason, updated:new Date().toISOString()});
   }

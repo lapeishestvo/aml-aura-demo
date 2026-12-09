@@ -17,7 +17,7 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
+import { infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
@@ -26,7 +26,7 @@ import { infoReviewOptions, previousStep, requestHistory, isTaskTransfer, valida
 })
 export class CasePanel {
   readonly item = input.required<ReviewCase>();
-  readonly error = input('');
+  readonly errors = input<ReviewErrors>({});
   readonly formChange = output<Partial<ReviewForm>>();
   readonly reviewChange = output<ReviewChange>();
   readonly moveBack = output<void>();
@@ -45,7 +45,6 @@ export class CasePanel {
   readonly taskReview = computed(() => this.item().status === 'Task review');
   readonly infoReview = computed(() => this.item().status === 'Info review');
   readonly transferring = computed(() => isTaskTransfer(this.item()));
-  readonly transferIncomplete = computed(() => !!validationError(this.item()));
   readonly transferTargets = ['Customer Care', 'Anti-fraud'] as const;
   private readonly transferDropdown = viewChild<AuraDropdownDirective>('transferDropdown');
   private readonly transferContext = computed(() => this.item().id + ':' + this.item().status + ':' + this.item().form.documents);
@@ -75,7 +74,6 @@ export class CasePanel {
   readonly complianceDocumentsReview = computed(() => this.item().role === 'Compliance officer' && this.item().status === 'Documents review');
   readonly compliance = computed(() => this.item().status === 'Compliance officer review' || this.complianceDocumentsReview());
   readonly reporting = computed(() => (this.compliance() || this.ccc()) && this.item().form.decision === 'suspicious-report');
-  readonly incompleteCccReport = computed(() => this.ccc() && this.reporting() && !!validationError(this.item()));
   readonly complianceChoices = computed(() => [
     {value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious'},
     ...this.complianceDocumentsReview() ? [] : [{value: 'edd3' as Decision, label: 'Request additional documents (EDD-3)'}],

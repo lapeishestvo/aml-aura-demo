@@ -30,7 +30,7 @@ test('Incomplete review and missing escalation recipient cannot advance a case',
   const item = createCases()[0];
   assert.ok(validationError(item)); assert.equal(advanceCase(item), item);
   const missingRecipient = ready(item,{decision:'true-positive', next:'escalate'});
-  assert.match(validationError(missingRecipient), /who to escalate/);
+  assert.match(validationError(missingRecipient), /^Required field$/);
   assert.equal(advanceCase(missingRecipient),missingRecipient);
 });
 test('False positive closes the initial case; escalation retains the intended recipient', () => {
@@ -323,7 +323,7 @@ for (const edd of [1,3]) {
       const draft = ready(item,{documents:'irrelevant',transferTo:destination,problemDescription:'  Please request the correct bank statement  ',followUp:'Transferred for document clarification'});
       for (const problemDescription of ['', '   ']) {
         const incomplete = ready(draft,{problemDescription});
-        assert.match(validationError(incomplete), /comment/);
+        assert.match(validationError(incomplete), /^Required field$/);
         assert.equal(advanceCase(incomplete), incomplete);
       }
       assert.equal(isTaskTransfer(draft),true);
@@ -347,7 +347,7 @@ test('Irrelevant documents require a transfer destination and cannot use another
   for (const item of createCustomerCareCases()) {
     assert.ok(validationError(item));
     const draft = ready(item,{documents:'irrelevant'});
-    assert.match(validationError(draft),/who to transfer/);
+    assert.match(validationError(draft),/^Required field$/);
     assert.equal(advanceCase(draft),draft);
     assert.ok(validationError(ready(item,{documents:'missing'})));
     assert.ok(validationError(ready(item,{documents:'irrelevant',decision:'not-suspicious',transferTo:'Customer Care'})));
@@ -368,7 +368,7 @@ test('Relevant Customer Care EDD-1 documents support the existing four analyst d
   assert.equal(request.status,'Documents request');
   assert.equal(request.edd,2);
   assert.deepEqual(casesForRole([request],'Analyst'),[request]);
-  assert.match(validationError(ready(item,{decision:'escalate'})),/who to escalate/);
+  assert.match(validationError(ready(item,{decision:'escalate'})),/^Required field$/);
   assert.equal(advanceCase(ready(item,{decision:'escalate',escalateTo:'Manager'})).status,'Escalated');
 });
 test('Relevant Customer Care EDD-3 tasks go through info review before handoff', () => {
@@ -614,4 +614,15 @@ test('Supporting documents shows recorded document statuses, omitting pending ro
   const current = recordAssessment(item.documentRequest, {documentId:'bank-statement',assessment:{status:'Missing',updated:'2026-12-09'}});
   assert.deepEqual(supportingDocumentGroups(current, [history[1],history[0]]).map(g => [g.previousIndex,g.request.documentTypes]), [[undefined,['bank-statement']],[1,history[0].documentTypes]]);
   assert.deepEqual(supportingDocumentGroups(item.documentRequest, [history[1]]), []);
+});
+
+test('Incomplete submissions identify every missing field independently', () => {
+  const { reviewErrors } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const ccc = ready(createCccCase(), {decision:'suspicious-report'});
+  assert.deepEqual(reviewErrors(ccc), {operationDescription:'Required field', suspiciousReason:'Required field'});
+  assert.deepEqual(reviewErrors(ready(ccc, {operationDescription:'Transfer'})), {suspiciousReason:'Required field'});
+  const transfer = ready(createCustomerCareCases()[0], {documents:'irrelevant'});
+  assert.deepEqual(reviewErrors(transfer), {transferTo:'Required field', problemDescription:'Required field'});
+  const request = advanceCase(ready(createCases()[0], {decision:'true-positive', next:'edd1'}));
+  assert.deepEqual(reviewErrors(ready(request,{requestedDocuments:['','invoice','']})), {'document-0':'Required field','document-2':'Required field'});
 });

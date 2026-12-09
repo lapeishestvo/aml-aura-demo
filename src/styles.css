@@ -306,7 +306,12 @@ aml-global-sidebar { flex: 0 0 56px; width: 56px; align-self: stretch; }
 .transfer-actions { display: flex; gap: 8px; }
 .transfer-actions button[auraButton] { flex: 1; min-width: 0; border-radius: 8px; font-size: 13px; line-height: 16px; }
 .transfer-actions button[auraButton] > div { font-size: 13px; line-height: 16px; }
-.transfer-validation { color: var(--color-tig-error-primary); font-size: 13px; line-height: 16px; }
+aura-form-field.field-invalid .aura-form-field-wrapper,
+[role="radiogroup"][aria-invalid="true"],
+.attachment-drop.field-invalid { outline: 2px solid var(--color-tig-error-primary, #c52828); outline-offset: -2px; }
+.field-error { color: var(--color-tig-error-primary, #c52828); font-size: 13px; line-height: 16px; margin: 4px 0 0; }
+.decision-fields > .field-error { margin-top: -8px; }
+.transfer-menu > .field-error { margin-top: -12px; }
 
 .customer-care-info .case-info-icon { mask-image: url('../public/assets/customer-care-info.svg'); }
 .transfer-problem .aura-form-field-wrapper { background: var(--color-alpha-grey-dark-120, rgba(19,55,128,.12)); }
@@ -386,4 +391,4 @@ aml-crm-chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap:
 .chat-compose .aura-form-field-wrapper { min-height: 69px; align-items: flex-start; padding: 8px 48px 8px 12px; border-radius: 12px; background: var(--color-bg-neutral-secondary); }
 .chat-compose textarea { font: inherit; font-size: 13px; line-height: 16px; resize: none; }
 .chat-compose button[auraButton] { position: absolute; right: 28px; bottom: 28px; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 8px; border: 0; border-radius: 8px; }
-.chat-compose button[auraButton]:disabled { opacity: 1; }
+.chat-compose:has(.field-error) button[auraButton] { bottom: 48px; }

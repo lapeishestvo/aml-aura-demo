@@ -3,12 +3,13 @@
   <button auraButton appearance="tertiary" type="button" size="s" class="attachment-close" aria-label="Close" (click)="ctx.close()"><img src="assets/7260-57657-imgStrokeCloseSmall.svg" alt="" width="20" height="20"></button>
 </header>
 <div class="attachment-body">
-  <div class="attachment-drop" [class.is-dragging]="dragging()" (dragover)="dragOver($event)" (dragleave)="dragLeave($event)" (drop)="drop($event)">
+  <div class="attachment-drop" [class.field-invalid]="fileMissing()" [class.is-dragging]="dragging()" (dragover)="dragOver($event)" (dragleave)="dragLeave($event)" (drop)="drop($event)">
     <img src="assets/upload-file.svg" width="24" height="24" alt="">
-    <div>Drop file here or <button type="button" class="upload-link" [disabled]="loading()" (click)="picker.click()">Upload</button>
+    <div>Drop file here or <button type="button" class="upload-link" [attr.aria-describedby]="fileMissing() ? 'error-file' : null" [disabled]="loading()" (click)="picker.click()">Upload</button>
       <p>PDF or image files</p>
     </div>
   </div>
+  @if (fileMissing()) { <p class="field-error" id="error-file" role="alert">Required field</p> }
   <input #picker type="file" multiple hidden accept="image/*,application/pdf,.pdf" aria-label="Upload files" (change)="chooseFiles(picker)">
   @if (files().length) {
     <ul class="attachment-list" aria-label="Uploaded files">
@@ -35,5 +36,5 @@
 </div>
 <footer auraDrawerFooter>
   <button auraButton type="button" appearance="secondary" size="m" (click)="ctx.close()">Cancel</button>
-  <button auraButton type="button" appearance="primary" size="m" [disabled]="!canSave()" (click)="save()">Save</button>
+  <button auraButton type="button" appearance="primary" size="m" [disabled]="loading()" (click)="save()">Save</button>
 </footer>
