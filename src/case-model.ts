@@ -43,7 +43,13 @@ export function infoReviewOptions(item: ReviewCase) {
 
 export function validationError(item: ReviewCase): string {
   if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
-  if (item.status === 'CCC review') return ['not-suspicious', 'suspicious-report'].includes(item.form.decision) ? '' : 'Select how to proceed with the case.';
+  if (item.status === 'CCC review') {
+    if (item.form.decision === 'not-suspicious') return '';
+    if (item.form.decision !== 'suspicious-report') return 'Select how to proceed with the case.';
+    if (!item.form.operationDescription.trim()) return 'Describe the operation.';
+    if (!item.form.suspiciousReason.trim()) return 'Explain why the act or operation is suspicious.';
+    return '';
+  }
   if (item.role === 'Compliance officer' && ['Compliance officer review', 'Documents review'].includes(item.status)) {
     const allowed: Decision[] = item.status === 'Documents review' ? ['not-suspicious', 'suspicious-report', 'escalate-ccc'] : ['not-suspicious', 'edd3', 'suspicious-report', 'escalate-ccc'];
     return allowed.includes(item.form.decision) ? '' : 'Select how to proceed with the case.';

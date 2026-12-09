@@ -132,8 +132,8 @@
             </aura-form-field>
           }
           @if (reporting()) {
-            <aura-form-field size="m" surface="primary"><input auraInput placeholder="Description of the operation" aria-label="Description of the operation" [ngModel]="item().form.operationDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({operationDescription:$event})"></aura-form-field>
-            <aura-form-field size="m" surface="primary"><input auraInput placeholder="Why the act or operation is suspicious" aria-label="Why the act or operation is suspicious" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
+            <aura-form-field size="m" surface="primary"><input auraInput [required]="ccc()" [placeholder]="ccc() ? 'Description of the operation *' : 'Description of the operation'" aria-label="Description of the operation" [ngModel]="item().form.operationDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({operationDescription:$event})"></aura-form-field>
+            <aura-form-field size="m" surface="primary"><input auraInput [required]="ccc()" [placeholder]="ccc() ? 'Why the act or operation is suspicious *' : 'Why the act or operation is suspicious'" aria-label="Why the act or operation is suspicious" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
           }
           <aura-form-field size="m" surface="primary" class="followup-field"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
         </div>
@@ -169,7 +169,7 @@
             </section>
           </ng-template>
         } @else {
-          <button auraButton appearance="primary" [size]="requesting() ? 'm' : 'l'" [class.request-submit]="requesting()" type="submit">{{ buttonLabel() }}</button>
+          <button auraButton appearance="primary" [size]="requesting() ? 'm' : 'l'" [class.request-submit]="requesting()" type="submit" [disabled]="incompleteCccReport()">{{ buttonLabel() }}</button>
         }
       </footer>
     </form>

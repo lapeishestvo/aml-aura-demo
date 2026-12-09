@@ -250,7 +250,19 @@ test('CCC accepts only its two closure decisions', () => {
     assert.equal(advanceCase(invalid),invalid);
   }
   assert.equal(validationError(ready(item,{decision:'not-suspicious'})),'');
-  assert.equal(validationError(ready(item,{decision:'suspicious-report'})),'');
+});
+
+test('CCC requires both report fields and accepts a complete report without follow-up', () => {
+  const draft = ready(createCccCase(), {decision:'suspicious-report'});
+  for (const patch of [{}, {operationDescription:'Transfer'}, {suspiciousReason:'Mismatch'},
+    {operationDescription:'  ', suspiciousReason:'Mismatch'}, {operationDescription:'Transfer', suspiciousReason:'  '}]) {
+    const incomplete = ready(draft, patch);
+    assert.ok(validationError(incomplete));
+    assert.equal(advanceCase(incomplete), incomplete);
+  }
+  const complete = advanceCase(ready(draft, {operationDescription:' Transfer ', suspiciousReason:' Mismatch '}));
+  assert.equal(complete.status, 'Closed');
+  assert.deepEqual(complete.report, {operationDescription:'Transfer', suspiciousReason:'Mismatch'});
 });
 
 test('Completing analyst cases removes them in turn and leaves an empty queue', () => {
