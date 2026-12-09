@@ -121,7 +121,7 @@ export class CasePanel {
     }
     if (this.manager()) return item.form.decision === 'de-escalate' ? 'De-escalate case' : item.form.decision === 'escalate-compliance' ? 'Escalate case' : 'Continue';
     if (this.finalDocumentsCheck()) return 'Send case to the compliance officer';
-    if (this.requesting()) return item.form.requestMode === 'text' ? 'Request information' : 'Request documents';
+    if (this.requesting()) return 'Request documents';
     if (this.escalating()) return 'Escalate case';
     if (item.form.decision === 'false-positive' || item.form.decision === 'not-suspicious') return 'Close case';
     if (item.form.decision === 'true-positive' && item.form.next === 'edd1') return 'Start EDD1';

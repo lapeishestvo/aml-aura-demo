@@ -11,9 +11,10 @@ import { DocumentEditor, type EditorData } from './document-editor';
   selector:'aml-request-review', standalone:true,
   imports:[DatePipe, AuraButtonComponent, AuraBadgeDirective],
   template: `
-    <section class="review-rows" [class.step-review]="mode() !== 'standard'" aria-label="Requested documents">
-      @if (request().requestText; as message) {
-        <div class="review-summary"><div class="review-name">{{ message }}</div><div class="review-date">Requested {{ request().requestedAt | date:'MMMM d':'':'en-US' }}</div></div>
+    <section class="review-rows" [class.step-review]="mode() !== 'standard'" [class.chat-request]="freeText()" [attr.aria-label]="freeText() ? 'Requested information' : 'Requested documents'">
+      @if (freeText()) {
+        <time [attr.datetime]="request().requestedAt">{{ request().requestedAt | date:'MMMM d':'':'en-US' }}</time>
+        <div class="case-info" role="note">Free-text request in CRM chat</div>
       }
       @for (row of rows(); track row.doc.id) {
         <div class="review-row">
@@ -58,6 +59,7 @@ export class RequestReview {
   readonly changeReview = output<ReviewChange>();
   private readonly drawer = inject(AuraDrawerService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
+  readonly freeText = computed(() => this.request().mode === 'text' || !!this.request().requestText);
   readonly rows = computed(() => this.request().documentTypes.flatMap(id => {
     const doc = this.types.get(id);
     return doc ? [{doc, assessment:requestedAssessment(this.request(), id)}] : [];

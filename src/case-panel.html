@@ -25,7 +25,7 @@
             }
           </div>
           @if (item().form.requestMode === 'text') {
-            <aura-form-field size="m" surface="primary"><textarea auraInput placeholder="Information to request" aria-label="Information to request" [minRows]="3" [ngModel]="item().form.requestText" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({requestText:$event})"></textarea></aura-form-field>
+            <div class="case-info" role="note"><span class="case-info-icon" aria-hidden="true"></span>Request the info in CRM chat</div>
           } @else {
             <aura-form-field size="m" surface="primary" labelBehavior="float">
               <aura-label>Case typology</aura-label>

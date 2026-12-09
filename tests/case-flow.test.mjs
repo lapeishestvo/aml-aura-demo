@@ -372,7 +372,7 @@ test('Relevant Customer Care EDD-3 tasks go through info review before handoff',
 });
 test('Info review can mark a requested document as not required without uploading pages', () => {
   const { recordAssessment, requestedAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
-  const request = createCustomerCareCases()[0].documentRequest;
+  const request = createCases()[1].documentRequest;
   const [first, second] = request.documentTypes;
   const assessment = {status:'Not required',updated:'2026-12-08'};
   const updated = recordAssessment(request,{documentId:first,assessment});
@@ -490,10 +490,10 @@ test('PYME typologies resolve to editable unique catalog documents', () => {
   assert.equal(saved.typology, 'Transit');
   assert.deepEqual(saved.documentTypes, edited);
   assert.deepEqual(suggestedDocuments('Transit'), preset);
-  const text = ready(request, {requestMode:'text',typology:'Transit',requestedDocuments:preset,requestText:'  Explain this payment  '});
-  assert.ok(validationError(ready(text,{requestText:'  '})));
+  const text = ready(request, {requestMode:'text',typology:'Transit',requestedDocuments:preset});
+  assert.equal(validationError(text), '');
   const sent = advanceCase(text).documentRequest;
-  assert.equal(sent.requestText,'Explain this payment');
+  assert.equal(sent.mode, 'text');
   assert.deepEqual(sent.documentTypes,[]);
   assert.equal(sent.typology, undefined);
 });

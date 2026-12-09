@@ -11,7 +11,8 @@ type StoredAssessment = Assessment | { status: 'Replaced'; replacement: string; 
 export interface DocumentRequest {
   edd?: number;
   typology?: CaseTypology;
-  requestText?: string;
+  mode?: 'documents' | 'text';
+  requestText?: string; // Text stored by earlier versions of the demo.
   documentTypes: string[];
   requestedAt: string;
   assessments?: Record<string, StoredAssessment>;
