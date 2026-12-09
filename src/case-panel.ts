@@ -45,6 +45,7 @@ export class CasePanel {
   readonly taskReview = computed(() => this.item().status === 'Task review');
   readonly infoReview = computed(() => this.item().status === 'Info review');
   readonly transferring = computed(() => isTaskTransfer(this.item()));
+  readonly transferIncomplete = computed(() => !!validationError(this.item()));
   readonly transferTargets = ['Customer Care', 'Anti-fraud'] as const;
   private readonly transferDropdown = viewChild<AuraDropdownDirective>('transferDropdown');
   private readonly transferContext = computed(() => this.item().id + ':' + this.item().status + ':' + this.item().form.documents);

@@ -160,10 +160,10 @@
                   </label>
                 }
               </div>
-              <aura-form-field size="s" surface="primary" class="transfer-problem"><input auraInput placeholder="Few words about the problem" aria-label="Few words about the problem" [ngModel]="item().form.problemDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({problemDescription:$event})"></aura-form-field>
+              <aura-form-field size="s" surface="primary" class="transfer-problem"><input auraInput required placeholder="Few words about the problem *" aria-label="Few words about the problem" [ngModel]="item().form.problemDescription" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({problemDescription:$event})"></aura-form-field>
               @if (error()) { <p class="transfer-validation" role="alert">{{ error() }}</p> }
               <div class="transfer-actions">
-                <button auraButton appearance="primary" size="s" type="button" (click)="confirmTransfer(transferDropdown)">Transfer and close task</button>
+                <button auraButton appearance="primary" size="s" type="button" [disabled]="transferIncomplete()" (click)="confirmTransfer(transferDropdown)">Transfer and close task</button>
                 <button auraButton appearance="secondary" size="s" type="button" (click)="transferDropdown.open.set(false)">Cancel</button>
               </div>
             </section>

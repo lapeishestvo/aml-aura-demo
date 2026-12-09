@@ -325,6 +325,11 @@ for (const edd of [1,3]) {
       const all = [...createCases(),...createCustomerCareCases(),createManagerCase(),createComplianceCase(),createComplianceDocumentsCase(),createCccCase()];
       const item = all.find(item=>item.source === 'Customer Care' && item.edd === edd);
       const draft = ready(item,{documents:'irrelevant',transferTo:destination,problemDescription:'  Please request the correct bank statement  ',followUp:'Transferred for document clarification'});
+      for (const problemDescription of ['', '   ']) {
+        const incomplete = ready(draft,{problemDescription});
+        assert.match(validationError(incomplete), /comment/);
+        assert.equal(advanceCase(incomplete), incomplete);
+      }
       assert.equal(isTaskTransfer(draft),true);
       assert.equal(validationError(draft),'');
       const result = advanceCase(draft);

@@ -65,7 +65,8 @@ export function validationError(item: ReviewCase): string {
     if (!['relevant', 'irrelevant'].includes(item.form.documents)) return 'Select whether the task is relevant to the case.';
     if (item.form.decision) return 'Complete task review before choosing a case decision.';
     if (item.form.documents === 'irrelevant') {
-      return ['Customer Care', 'Anti-fraud'].includes(item.form.transferTo) ? '' : 'Select who to transfer the task to.';
+      if (!['Customer Care', 'Anti-fraud'].includes(item.form.transferTo)) return 'Select who to transfer the task to.';
+      if (!item.form.problemDescription?.trim()) return 'Add a comment explaining why you are transferring the task.';
     }
     return '';
   }
