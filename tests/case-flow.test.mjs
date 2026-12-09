@@ -499,21 +499,37 @@ test('PYME typologies resolve to editable unique catalog documents', () => {
 });
 
 test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout review', () => {
-  const { edd1Requests } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const { requestHistory } = createRequire(import.meta.url)(join(output, 'case-model.js'));
   const task = createCustomerCareCases().find(item => item.edd === 2);
-  const [first] = edd1Requests(task);
+  const [first] = requestHistory(task);
   assert.equal(first.assessments.cfdi.status, 'Flagged');
-  assert.deepEqual(task.documentRequest.documentTypes, ['cfdi']);
+  assert.deepEqual(task.documentRequest.documentTypes, ['tax-documents']);
   assert.equal(task.documentRequest.assessments, undefined);
   const review = advanceCase(ready(task,{documents:'relevant'}));
   assert.equal(review.status, 'Info review');
-  assert.deepEqual(edd1Requests(review), [first]);
+  assert.deepEqual(requestHistory(review), [first]);
   const draft = advanceCase(ready(confirmReceipt(createCases()[1]), {decision:'edd2'}));
-  assert.deepEqual(edd1Requests(draft), [draft.documentRequest]);
+  assert.deepEqual(requestHistory(draft), [draft.documentRequest]);
   const sent = advanceCase(ready(draft, {requestedDocuments:['cfdi']}));
   assert.equal(sent.documentRequest.edd, 2);
-  assert.deepEqual(edd1Requests(sent), [draft.documentRequest]);
-  assert.deepEqual(edd1Requests({...sent, edd:3}), []);
+  assert.deepEqual(requestHistory(sent), [draft.documentRequest]);
+  const repeat = advanceCase(ready(review,{decision:'edd2'}));
+  assert.deepEqual(requestHistory(repeat), [first,task.documentRequest]);
+});
+
+test('EDD-3 retains both earlier requests across document and free-text submissions', () => {
+  const { requestHistory } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const draft = advanceCase(ready(createComplianceCase(),{decision:'edd3'}));
+  const history = requestHistory(draft);
+  assert.deepEqual(history.map(request => request.edd), [1,2]);
+  assert.equal(history[0].assessments.invoice.status, 'Accepted');
+  assert.equal(history[1].mode, 'text');
+  for (const requestMode of ['documents','text']) {
+    const sent = advanceCase(ready(draft,{requestMode,requestedDocuments:['invoice']}));
+    assert.equal(sent.documentRequest.edd, 3);
+    assert.deepEqual(sent.documentRequest.documentTypes, requestMode === 'text' ? [] : ['invoice']);
+    assert.deepEqual(requestHistory(sent), history);
+  }
 });
 
 test('Changing availability clears the files and verdict, and saving an upload replaces availability', () => {

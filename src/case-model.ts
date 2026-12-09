@@ -16,12 +16,12 @@ export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; 
 export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
-export function edd1Requests(item: ReviewCase): DocumentRequest[] {
-  if (item.edd !== 2) return [];
-  // While drafting the next request, the last submitted request is still current.
-  const requests = [...(item.previousDocumentRequests ?? [])];
-  if (item.status === 'Documents request' && item.documentRequest) requests.push(item.documentRequest);
-  return requests.filter(request => (request.edd ?? 1) === 1);
+export function requestHistory(item: ReviewCase): DocumentRequest[] {
+  if (item.edd < 2) return [];
+  const history = [...(item.previousDocumentRequests ?? [])];
+  // A draft shares the last submitted request until the next one is sent.
+  if (item.status === 'Documents request' && item.documentRequest) history.push(item.documentRequest);
+  return history;
 }
 export function validationError(item: ReviewCase): string {
   if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
@@ -108,6 +108,25 @@ export function advanceCase(item: ReviewCase): ReviewCase {
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
 }
+function sampleFirstRequest(): DocumentRequest {
+  const updated = '2026-11-26T12:00:00Z';
+  const reviewedFile = (name: string) => ({
+    id:name, name:name + '.svg',
+    blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160"><text x="24" y="64">Demo document: ' + name + '</text></svg>'], {type:'image/svg+xml'}),
+  });
+  return {
+    edd:1, documentTypes:['invoice','cfdi','contract-agreement','business-correspondence'], requestedAt:'2026-11-25T12:00:00Z',
+    assessments:{
+      invoice:{status:'Accepted', files:[reviewedFile('Invoice')], updated},
+      cfdi:{status:'Flagged', files:[reviewedFile('CFDI')], updated},
+      'contract-agreement':{status:'Not required', updated},
+      'business-correspondence':{status:'Missing', updated},
+    },
+  };
+}
+function sampleEdd3History(): DocumentRequest[] {
+  return [sampleFirstRequest(), {edd:2, mode:'text', documentTypes:[], requestedAt:'2026-12-02T12:00:00Z'}];
+}
 const person = (name: string, description: string, shares?: string, match = false): Person => ({ name, description, shares, match });
 const account = (prefix: string, name: string, status: Account['status'], amount: string, reason?: string, overdraft?: string): Account => ({ id: prefix, name, status, amount, opened: '20 Oct 2025', reason, overdraft });
 export function createCases(): ReviewCase[] {
@@ -131,7 +150,7 @@ export function createCases(): ReviewCase[] {
     apartado: [account('hl-03','Reserva operativa','Active','$65,000')],
   });
   const statuses: CaseStatus[] = ['Initial review','Documents check','Documents check'];
-  return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm(), documentRequest:index ? sampleRequest(index === 2) : undefined }));
+  return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm(), previousDocumentRequests:index === 2 ? sampleEdd3History() : undefined, documentRequest:index ? sampleRequest(index === 2) : undefined }));
 }
 
 export function createCustomerCareCases(): ReviewCase[] {
@@ -155,26 +174,14 @@ export function createCustomerCareCases(): ReviewCase[] {
     supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — October 2026', 'Supplier contract'],
     accounts: [account('sn-01','Cuenta Manufactura','Active','$1,980,500')], apartado: [account('sn-02','Reserva operativa','Active','$250,000')],
   };
-  const cases: ReviewCase[] = [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Task review', edd: index === 0 ? 1 : 3, profile, form: emptyForm(), documentRequest:index === 0
+  const cases: ReviewCase[] = [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Task review', edd: index === 0 ? 1 : 3, profile, form: emptyForm(), previousDocumentRequests:index === 1 ? sampleEdd3History() : undefined, documentRequest:index === 0
       ? {edd:1, mode:'text', documentTypes:[], requestedAt:'2026-12-02T12:00:00Z'}
       : sampleRequest(true) }));
-  const updated = '2026-12-07T12:00:00Z';
-  const reviewedFile = (name: string) => ({
-    id:name, name:name + '.svg',
-    blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160"><text x="24" y="64">Demo document: ' + name + '</text></svg>'], {type:'image/svg+xml'}),
-  });
   cases.push({
     id:'AML-CARE-003', role:'Analyst', source:'Customer Care', status:'Task review', edd:2, form:emptyForm(),
     profile:{...pacifico, company:'Bajío Comercial', legalName:'Comercial del Bajío, S.A. de C.V.', companyId:'78261940583193', rfc:'CBA200817KC3', registration:'382799', website:'www.bajio-comercial.example', email:'contacto@bajio-comercial.example'},
-    previousDocumentRequests:[{
-      edd:1, documentTypes:['contract-agreement','invoice','cfdi'], requestedAt:'2026-12-04T12:00:00Z',
-      assessments:{
-        'contract-agreement':{status:'Accepted', files:[reviewedFile('Contract')], updated},
-        invoice:{status:'Not required', updated},
-        cfdi:{status:'Flagged', files:[reviewedFile('CFDI')], updated},
-      },
-    }],
-    documentRequest:{edd:2, documentTypes:['cfdi'], requestedAt:updated},
+    previousDocumentRequests:[sampleFirstRequest()],
+    documentRequest:{edd:2, documentTypes:['tax-documents'], requestedAt:'2026-12-02T12:00:00Z'},
   });
   return cases;
 }
@@ -184,11 +191,11 @@ export function createManagerCase(): ReviewCase {
 }
 
 export function createComplianceCase(): ReviewCase {
-  return { id: 'AML-COMPLIANCE-001', role: 'Compliance officer', status: 'Compliance officer review', edd: 0, profile: createCases()[2].profile, form: emptyForm() };
+  return { id: 'AML-COMPLIANCE-001', role: 'Compliance officer', status: 'Compliance officer review', edd: 0, previousDocumentRequests:sampleEdd3History(), profile: createCases()[2].profile, form: emptyForm() };
 }
 
 export function createComplianceDocumentsCase(): ReviewCase {
-  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Documents review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), documentRequest:sampleRequest(true) };
+  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Documents review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest:sampleRequest(true) };
 }
 
 export function createCccCase(): ReviewCase {

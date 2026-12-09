@@ -14,7 +14,9 @@
           <div class="review-date">{{ row.assessment ? '' : 'Requested ' }}{{ (row.assessment?.updated || request().requestedAt) | date:'MMMM d':'':'en-US' }}</div>
         }
       </div>
-      @if (mode() === 'summary') {
+      @if (mode() === 'history') {
+        <span class="doc-chip" [attr.data-status]="row.assessment?.status">{{ row.assessment?.status || 'Not provided' }}</span>
+      } @else if (mode() === 'summary') {
         @if (row.assessment; as assessment) {
           <span class="doc-chip summary-status" [attr.data-status]="assessment.status">{{ assessment.status }}</span>
         }

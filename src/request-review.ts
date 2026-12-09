@@ -14,7 +14,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
-  readonly mode = input<'summary' | 'upload' | 'standard'>('standard');
+  readonly mode = input<'summary' | 'history' | 'upload' | 'standard'>('standard');
   readonly changeReview = output<ReviewChange>();
   private readonly drawer = inject(AuraDrawerService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
