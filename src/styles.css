@@ -150,6 +150,12 @@ aml-account-table { display: block; }
 .case-island { position: sticky; top: 20px; overflow: visible; }
 aml-case-panel { display: flex; flex-direction: column; gap: 4px; width: 100%; border-radius: var(--radius-sm); }
 .case-header.action-header { padding: 20px; height: auto; min-height: 88px; box-sizing: border-box; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.action-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.case-edit, .case-edit-menu button { display: flex; align-items: center; cursor: pointer; color: var(--color-tig-neutral-primary); }
+.case-edit { gap: 4px; font-weight: 600; }
+.case-edit-menu { width: 280px; max-width: calc(100vw - 16px); padding: 4px; background: var(--color-bg-neutral-primary); border-radius: 16px; box-shadow: 0 3px 27px #202f4e17; }
+.case-edit-menu button { width: 100%; min-height: 48px; padding: 0 16px; gap: 12px; text-align: left; border-radius: 12px; }
+.case-edit-menu button:is(:hover, :focus-visible) { background: var(--color-bg-base); }
 .action-header h2 { font-size: 20px; line-height: 24px; font-weight: 650; }
 .action-header p { margin-top: 4px; color: var(--color-tig-neutral-secondary); }
 .case-content.action-content { height: auto; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }

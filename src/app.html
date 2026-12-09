@@ -54,8 +54,8 @@
             @if (reportNotice()) { <p class="demo-notice report-notice" role="status">The external report is not connected in this demo.</p> }
           </section>
         } @else if (active() === 'documents') {
-          <aml-documents [reviewMode]="(selectedCase.status === 'Task review' || selectedCase.status === 'Documents check') ? 'summary' : selectedCase.status === 'Info review' ? 'upload' : 'standard'" [supportingDocuments]="selectedCase.profile.supportingDocuments" [request]="selectedCase.documentRequest"
-            [previousRequests]="selectedCase.previousDocumentRequests ?? []" (reviewChange)="updateReview(selectedCase.id, $event.change, $event.previousIndex)" />
+          <aml-documents [request]="selectedCase.documentRequest" [previousRequests]="selectedCase.previousDocumentRequests ?? []"
+            (reviewChange)="updateReview(selectedCase.id, $event.change, $event.previousIndex)" />
         } @else if (active() === 'products') { <aml-products [businessAccounts]="selectedCase.profile.accounts" [apartadoAccounts]="selectedCase.profile.apartado" />
         } @else if (active() === 'risk-matrix') { <aml-risk-matrix />
         } @else if (active() === 'transactional-profile') { <aml-transactional-profile />
@@ -63,7 +63,7 @@
         } @else { <div class="workspace-tile"></div> }
       </section>
     </section>
-    <aside class="case-island" aria-label="Case panel"><aml-case-panel [item]="selectedCase" [error]="panelError()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (submitted)="submitCase()" /></aside>
+    <aside class="case-island" aria-label="Case panel"><aml-case-panel [item]="selectedCase" [error]="panelError()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (moveBack)="moveBack()" (submitted)="submitCase()" /></aside>
   </div>
 </main>
 

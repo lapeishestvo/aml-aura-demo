@@ -1,12 +1,11 @@
-import { Component, input, output, signal } from '@angular/core';
-import { AuraCellComponents } from '@aura-ng/cell';
+import { Component, computed, input, output } from '@angular/core';
 import { RequestReview } from './request-review';
 import type { DocumentRequest, ReviewChange } from './document-review';
-import { AuraButtonComponent } from '@aura-ng/button';
+import { supportingDocumentGroups } from './document-review';
 
 @Component({
   selector: 'aml-documents', standalone: true,
-  imports: [AuraCellComponents, AuraButtonComponent, RequestReview],
+  imports: [RequestReview],
   host: { class: 'documents-page' },
   template: `
     <div class="page-title"><h2>Documents</h2></div>
@@ -19,24 +18,15 @@ import { AuraButtonComponent } from '@aura-ng/button';
       </div>
     </section>
     <section class="info-section"><h3>Supporting documents</h3>
-      @if (request(); as current) {
-        <aml-request-review [request]="current" [mode]="reviewMode()" (changeReview)="reviewChange.emit({change:$event})" />
-      }
-      @for (previous of previousRequests(); track $index; let index = $index) {
-        <aml-request-review [request]="previous" (changeReview)="reviewChange.emit({change:$event, previousIndex:index})" />
-      }
-      @if (supportingDocuments().length) { <div class="document-list">
-        @for (document of supportingDocuments(); track document) { <div auraCell size="m" class="document-cell" twClass="outline-none"><span auraCellStart><img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt=""></span><span auraCellText><span auraCellTextLine><span auraCellTitle>{{ document }}</span></span></span><span auraCellEnd><button auraButton appearance="tertiary" size="s" class="download-document" [attr.aria-label]="'Download ' + document" (click)="notice.set(document)"><img src="assets/6993-56381-imgButtonIcon.svg" width="20" height="20" alt=""></button></span></div> }
-      </div> } @else if (!request() && !previousRequests().length) { <p class="empty-documents">Nothing yet</p> }
-      @if (notice()) { <p class="document-notice" role="status">{{ notice() }}: no file is attached in this demo.</p> }
+      @for (group of groups(); track group.previousIndex) {
+        <aml-request-review [request]="group.request" (changeReview)="reviewChange.emit({change:$event, previousIndex:group.previousIndex})" />
+      } @empty { <p class="empty-documents">Nothing yet</p> }
     </section>
     <div class="page-spacer"></div>`,
 })
 export class DocumentsPage {
   readonly request = input<DocumentRequest>();
-  readonly reviewMode = input<'summary' | 'upload' | 'standard'>('standard');
   readonly previousRequests = input<DocumentRequest[]>([]);
   readonly reviewChange = output<{change: ReviewChange; previousIndex?: number}>();
-  readonly supportingDocuments = input<string[]>([]);
-  readonly notice = signal('');
+  readonly groups = computed(() => supportingDocumentGroups(this.request(), this.previousRequests()));
 }

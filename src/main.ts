@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
-import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError, type ReviewRole, type Person, type ReviewForm } from './case-model';
+import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, validationError, type ReviewRole, type Person, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -141,6 +141,11 @@ class AmlApp {
       }
       return item.documentRequest ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item;
     }));
+  }
+  moveBack(): void {
+    const id = this.selectedCaseId();
+    this.cases.update(items => items.map(item => item.id === id ? moveCaseBack(item) : item));
+    this.panelError.set('');
   }
   submitCase(): void {
     const item = this.currentCase();

@@ -12,7 +12,8 @@ export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseT
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
-export interface ReviewCase { id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp'>;
+export interface ReviewCase { backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
 export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
@@ -22,6 +23,13 @@ export function requestHistory(item: ReviewCase): DocumentRequest[] {
   // A draft shares the last submitted request until the next one is sent.
   if (item.status === 'Documents request' && item.documentRequest) history.push(item.documentRequest);
   return history;
+}
+export function previousStep(item: ReviewCase): ReviewStep | undefined {
+  return item.status === 'Documents request' || item.status === 'Info review' ? item.backSteps?.at(-1) : undefined;
+}
+export function moveCaseBack(item: ReviewCase): ReviewCase {
+  const step = previousStep(item);
+  return step ? {...item, ...step, backSteps:item.backSteps?.slice(0, -1)} : item;
 }
 export function validationError(item: ReviewCase): string {
   if (['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status)) return 'This case is not awaiting an analyst action.';
@@ -103,7 +111,10 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
-  return { ...item, status, edd, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
+  const backSteps = status === 'Documents request' || status === 'Info review'
+    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp}]
+    : undefined;
+  return { ...item, status, edd, backSteps, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};

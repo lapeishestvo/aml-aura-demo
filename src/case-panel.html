@@ -1,4 +1,19 @@
-<header class="case-header action-header"><h2>{{ requesting() ? 'Info request' : item().status }}@if (item().edd) { <span class="secondary"> EDD-{{ item().edd }}</span> }</h2><p>Ekaterina Tarasova</p></header>
+<header class="case-header action-header">
+  <div class="action-heading">
+    <h2>{{ requesting() ? 'Info request' : item().status }}@if (item().edd) { <span class="secondary"> EDD-{{ item().edd }}</span> }</h2>
+    @if (backDestination(); as destination) {
+      <button class="case-edit" type="button" [cdkMenuTriggerFor]="editMenu" [cdkMenuPosition]="editPositions">Edit<aura-icon-chevron-down [size]="16" aria-hidden="true" /></button>
+      <ng-template #editMenu>
+        <div cdkMenu class="case-edit-menu">
+          <button cdkMenuItem type="button" (cdkMenuItemTriggered)="moveBack.emit()">
+            <aura-icon-flip-backward [size]="24" aria-hidden="true" />Move back to {{ destination }}
+          </button>
+        </div>
+      </ng-template>
+    }
+  </div>
+  <p>Ekaterina Tarasova</p>
+</header>
 <section class="case-content action-content" aria-label="Case actions">
   @if (finished() || waiting()) {
     <div class="case-outcome" role="status"><p>{{ item().resolution || item().status }}</p>

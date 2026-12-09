@@ -551,3 +551,51 @@ test('Changing availability clears the files and verdict, and saving an upload r
     }
   }
 });
+
+test('Edit returns a request to the decision that opened it and restores its form', () => {
+  const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  for (const origin of [
+    ready(createCases()[0], {decision:'true-positive', next:'edd1', followUp:'Verify invoices'}),
+    ready(createComplianceCase(), {decision:'edd3'}),
+  ]) {
+    const draft = advanceCase(origin);
+    const back = moveCaseBack(ready(draft, {requestMode:'text'}));
+    assert.equal(back.status, origin.status);
+    assert.equal(back.edd, origin.edd);
+    assert.deepEqual(back.form, origin.form);
+    assert.equal(moveCaseBack(back), back);
+    const sent = advanceCase(ready(draft, {requestMode:'text'}));
+    assert.equal(moveCaseBack(sent), sent);
+  }
+});
+
+test('Moving back through nested EDD steps keeps the actual origin and document updates', () => {
+  const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  for (const origin of [createCases()[1], ...createCustomerCareCases()]) {
+    const review = advanceCase(ready(origin, {documents:origin.source ? 'relevant' : 'provided'}));
+    assert.equal(review.status, 'Info review');
+    if (origin.edd < 3) {
+      const draft = advanceCase(ready(review, {decision:'edd2'}));
+      const back = moveCaseBack(draft);
+      assert.equal(back.status, 'Info review');
+      assert.equal(back.edd, origin.edd);
+      assert.equal(moveCaseBack(back).status, origin.status);
+    }
+    const changedRequest = {...review.documentRequest, assessments:{invoice:{status:'Missing', updated:'2026-12-09'}}};
+    const back = moveCaseBack({...review, documentRequest:changedRequest});
+    assert.equal(back.status, origin.status);
+    assert.equal(back.documentRequest, changedRequest);
+    assert.equal(back.previousDocumentRequests, origin.previousDocumentRequests);
+  }
+});
+
+test('Supporting documents shows recorded document statuses, omitting pending rows and free text', () => {
+  const { supportingDocumentGroups, recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const item = createCases()[2];
+  const history = item.previousDocumentRequests;
+  const groups = supportingDocumentGroups(item.documentRequest, history);
+  assert.deepEqual(groups.map(g => [g.previousIndex, g.request.documentTypes]), [[0, ['invoice','cfdi','contract-agreement','business-correspondence']]]);
+  const current = recordAssessment(item.documentRequest, {documentId:'bank-statement',assessment:{status:'Missing',updated:'2026-12-09'}});
+  assert.deepEqual(supportingDocumentGroups(current, [history[1],history[0]]).map(g => [g.previousIndex,g.request.documentTypes]), [[undefined,['bank-statement']],[1,history[0].documentTypes]]);
+  assert.deepEqual(supportingDocumentGroups(item.documentRequest, [history[1]]), []);
+});

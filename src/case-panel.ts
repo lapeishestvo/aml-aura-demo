@@ -1,4 +1,7 @@
 import { Component, computed, effect, input, output, untracked, viewChild, type TemplateRef } from '@angular/core';
+import { CdkMenuModule } from '@angular/cdk/menu';
+import type { ConnectedPosition } from '@angular/cdk/overlay';
+import { ChevronDown, FlipBackward } from '@aura-ng/icons/stroke';
 import { FormsModule } from '@angular/forms';
 import { AuraCellComponents } from '@aura-ng/cell';
 import { AuraButtonComponent } from '@aura-ng/button';
@@ -14,11 +17,11 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
+import { previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
+  imports: [CdkMenuModule, ChevronDown, FlipBackward, FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
@@ -26,6 +29,17 @@ export class CasePanel {
   readonly error = input('');
   readonly formChange = output<Partial<ReviewForm>>();
   readonly reviewChange = output<ReviewChange>();
+  readonly moveBack = output<void>();
+  readonly backDestination = computed(() => {
+    const step = previousStep(this.item());
+    if (step?.status === 'Info review') return 'EDD-' + step.edd + ' review';
+    if (step?.status === 'Compliance officer review') return 'CO review';
+    return step?.status;
+  });
+  readonly editPositions: ConnectedPosition[] = [
+    {originX:'end', originY:'bottom', overlayX:'end', overlayY:'top', offsetY:4},
+    {originX:'end', originY:'top', overlayX:'end', overlayY:'bottom', offsetY:-4},
+  ];
   readonly submitted = output<void>();
   readonly previousRequests = computed(() => requestHistory(this.item()));
   readonly taskReview = computed(() => this.item().status === 'Task review');

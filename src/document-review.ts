@@ -32,6 +32,18 @@ export function requestedAssessment(request: DocumentRequest, documentId: string
   return saved?.status === 'Replaced' ? {status:'Not required', updated:saved.updated} : saved;
 }
 
+export function supportingDocumentGroups(current: DocumentRequest | undefined, previous: DocumentRequest[]) {
+  const groups: {request: DocumentRequest; previousIndex?: number}[] = [];
+  function add(request: DocumentRequest, previousIndex?: number) {
+    if (request.mode === 'text' || request.requestText) return;
+    const documentTypes = request.documentTypes.filter(id => requestedAssessment(request, id));
+    if (documentTypes.length) groups.push({request:{...request, documentTypes}, previousIndex});
+  }
+  if (current) add(current);
+  previous.forEach(add);
+  return groups;
+}
+
 export function recordAssessment(request: DocumentRequest, {documentId, assessment}: ReviewChange): DocumentRequest {
   if (!request.documentTypes.includes(documentId)) return request;
   if (assessment.status === 'Not required' || assessment.status === 'Missing') {
