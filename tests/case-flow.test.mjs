@@ -86,7 +86,8 @@ test('EDD-3 keeps the case for upload before sending it to compliance', () => {
   assert.equal(result.id,item.id);
   assert.equal(result.profile,item.profile);
   assert.equal(result.edd,3);
-  assert.equal(result.status,'Escalated');
+  assert.equal(result.status,'Documents review');
+  assert.deepEqual(casesForRole([result],'Compliance officer'),[result]);
   assert.equal(result.resolution,'Sent to the compliance officer');
   assert.equal(result.lastFollowUp,'Reviewed for compliance');
   assert.ok(validationError(ready(item,{documents:'relevant',decision:'edd2'})));
@@ -278,7 +279,10 @@ test('Completing analyst cases removes them in turn and leaves an empty queue', 
   complete(analyst[2].id,{documents:'relevant'});
   complete(analyst[2].id,{});
   assert.deepEqual(casesForRole(items,'Analyst'),[]);
-  for (const role of ['Manager','Compliance officer','CCC']) assert.deepEqual(casesForRole(items,role),casesForRole(otherRoles,role));
+  for (const role of ['Manager','CCC']) assert.deepEqual(casesForRole(items,role),casesForRole(otherRoles,role));
+  const officerCases = casesForRole(items,'Compliance officer');
+  assert.deepEqual(officerCases.filter(item => item.id !== analyst[2].id), casesForRole(otherRoles,'Compliance officer'));
+  assert.equal(officerCases.find(item => item.id === analyst[2].id)?.status,'Documents review');
   // Switching roles does not restore completed analyst cases.
   assert.deepEqual(casesForRole(items,'Analyst'),[]);
 });
@@ -378,7 +382,8 @@ test('Relevant Customer Care EDD-3 tasks go through info review before handoff',
   assert.deepEqual(casesForRole([item],'Analyst'),[item]);
   assert.ok(validationError(ready(task,{documents:'relevant',decision:'edd2'})));
   const result = advanceCase(ready(item,{followUp:'Reviewed'}));
-  assert.equal(result.status,'Escalated');
+  assert.equal(result.status,'Documents review');
+  assert.deepEqual(casesForRole([result],'Compliance officer'),[result]);
   assert.equal(result.resolution,'Sent to the compliance officer');
   assert.equal(result.lastFollowUp,'Reviewed');
   assert.deepEqual(casesForRole([result],'Analyst'),[]);
@@ -745,7 +750,7 @@ test('Day 21 requires a recipient or, on EDD-1 only, a new EDD-2 request', () =>
 });
 
 
-test('Only a successful EDD-1 or EDD-2 review fills empty document statuses', () => {
+test('A successful info review publishes uploaded files and fills empty document statuses at every EDD level', () => {
   const { supportingDocumentGroups } = createRequire(import.meta.url)(join(output, 'document-review.js'));
   const provided = {status:'Provided', files:[{id:'scan', name:'scan.pdf', blob:new Blob(['scan'])}], updated:'2026-12-01'};
   for (const edd of [1, 2, 3]) {
@@ -758,12 +763,23 @@ test('Only a successful EDD-1 or EDD-2 review fills empty document statuses', ()
     const result = advanceCase(edd === 3 ? review : ready(review, {decision:'not-suspicious'}));
     assert.equal(result.documentRequest.assessments.invoice, provided);
     const missing = result.documentRequest.assessments['contract-agreement'];
-    if (edd === 3) assert.equal(missing, undefined);
-    else {
-      assert.equal(missing.status,'Missing');
-      assert.ok(Date.parse(missing.updated));
-      assert.deepEqual(supportingDocumentGroups(result.documentRequest, [])[0].request.documentTypes, documentRequest.documentTypes);
-    }
+    assert.equal(missing.status,'Missing');
+    assert.ok(Date.parse(missing.updated));
+    assert.deepEqual(supportingDocumentGroups(result.documentRequest, [])[0].request.documentTypes, documentRequest.documentTypes);
     assert.equal(documentRequest.assessments['contract-agreement'], undefined);
   }
+});
+
+test('Role queues sort by EDD and keep tasks in their existing order within each stage', () => {
+  const cases = [...createCases(), ...createCustomerCareCases(), ...createReminderCases()];
+  const ordered = casesForRole(cases, 'Analyst');
+  assert.deepEqual(ordered, [0,1,2,3].flatMap(edd => cases.filter(item => item.edd === edd)));
+});
+
+test('The sample compliance document review opens with analyst results in its EDD-3 request', () => {
+  const request = createComplianceDocumentsCase().documentRequest;
+  assert.equal(request.edd, 3);
+  assert.equal(request.assessments['tax-documents'].status,'Provided');
+  assert.ok(request.assessments['tax-documents'].files[0].blob.size);
+  assert.equal(request.assessments['bank-statement'].status,'Missing');
 });

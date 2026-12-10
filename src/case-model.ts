@@ -137,6 +137,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   const form = item.form;
   let status: CaseStatus = item.status;
   let edd = item.edd;
+  let role = item.role;
   let resolution = '';
   let report = item.report;
   let transfer = item.transfer;
@@ -188,29 +189,35 @@ export function advanceCase(item: ReviewCase): ReviewCase {
       ? {edd, mode: 'text', documentTypes: [], requestedAt}
       : {edd, documentTypes: [...form.requestedDocuments], typology: form.typology || undefined, requestedAt};
   }
-  else if (item.edd === 3 && item.status === 'Info review') { status = 'Escalated'; resolution = 'Sent to the compliance officer'; }
+  else if (item.edd === 3 && item.status === 'Info review') {
+    role = 'Compliance officer';
+    status = 'Documents review';
+    resolution = 'Sent to the compliance officer';
+  }
   else if (isEscalation(form)) { status = 'Escalated'; resolution = 'Escalated to ' + form.escalateTo; }
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
   const finalReminderWithoutInfo = isReminder(item) && item.reminderDay === 21 && form.documents === 'no-info';
-  if (documentRequest && (item.edd === 1 || item.edd === 2) && (item.status === 'Info review' || finalReminderWithoutInfo)) {
+  if (documentRequest && (item.status === 'Info review' || finalReminderWithoutInfo)) {
     documentRequest = markUnassessedMissing(documentRequest);
   }
   const backSteps = status === 'Documents request' || status === 'Info review'
     ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay}]
     : undefined;
-  return { ...item, status, edd, backSteps, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
+  return { ...item, role, status, edd, backSteps, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
 }
-function sampleFirstRequest(requestedAt = '2026-11-25T12:00:00Z'): DocumentRequest {
-  const updated = new Date(Date.parse(requestedAt) + dayInMs).toISOString();
-  const reviewedFile = (name: string) => ({
+function reviewedFile(name: string) {
+  return {
     id:name, name:name + '.svg',
     blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160"><text x="24" y="64">Demo document: ' + name + '</text></svg>'], {type:'image/svg+xml'}),
-  });
+  };
+}
+function sampleFirstRequest(requestedAt = '2026-11-25T12:00:00Z'): DocumentRequest {
+  const updated = new Date(Date.parse(requestedAt) + dayInMs).toISOString();
   return {
     edd:1, documentTypes:['invoice','cfdi','contract-agreement','business-correspondence'], requestedAt,
     assessments:{
@@ -306,7 +313,13 @@ export function createComplianceCase(): ReviewCase {
 }
 
 export function createComplianceDocumentsCase(): ReviewCase {
-  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Documents review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest:sampleRequest(true) };
+  const request = sampleRequest(true);
+  const updated = '2026-12-05T12:00:00Z';
+  const documentRequest: DocumentRequest = {...request, assessments:{
+    'tax-documents':{status:'Provided', files:[reviewedFile('Tax documents')], updated},
+    'bank-statement':{status:'Missing', updated},
+  }};
+  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Documents review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest };
 }
 
 export function createCccCase(): ReviewCase {
@@ -321,5 +334,5 @@ export function casesForRole(items: ReviewCase[], role: ReviewRole): ReviewCase[
     if (role === 'Manager') return item.status === 'Manager review';
     if (role === 'Compliance officer') return item.status === 'Compliance officer review' || (['Documents request', 'Documents review'].includes(item.status) && item.edd === 3);
     return true;
-  });
+  }).sort((left, right) => left.edd - right.edd);
 }
