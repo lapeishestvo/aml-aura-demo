@@ -3,10 +3,29 @@ import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { Edit, Trash } from '@aura-ng/icons/stroke';
+import { AuraButtonComponent } from '@aura-ng/button';
+import { AuraModalCardDirective, AuraModalComponents, AuraModalService, injectModalContext } from '@aura-ng/modal';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
 import { documentTypes, type DocumentType } from './document-types';
 import { assessmentFiles, requestedAssessment, type UnprovidedStatus, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
 import { DocumentEditor, type EditorData } from './document-editor';
+
+@Component({
+  standalone:true,
+  hostDirectives:[AuraModalCardDirective],
+  imports:[AuraModalComponents, AuraButtonComponent],
+  template:`
+    <h2 auraModalTitle>Delete {{ ctx.data }}?</h2>
+    <p auraModalSubtitle>This will remove the uploaded files and reset the document’s status.</p>
+    <div auraModalActions>
+      <button auraButton type="button" appearance="secondary" size="m" (click)="ctx.close()">Cancel</button>
+      <button auraButton type="button" appearance="negative" size="m" (click)="ctx.close(true)">Delete</button>
+    </div>
+  `,
+})
+class ConfirmDocumentDeletion {
+  readonly ctx = injectModalContext<string, boolean>();
+}
 
 @Component({
   selector:'aml-request-review', standalone:true,
@@ -19,6 +38,7 @@ export class RequestReview {
   readonly editingRequest = input<DocumentRequest>();
   readonly mode = input.required<'summary' | 'history' | 'upload' | 'standard'>();
   readonly changeReview = output<ReviewChange>();
+  private readonly modal = inject(AuraModalService);
   private readonly drawer = inject(AuraDrawerService);
   private readonly types = new Map(documentTypes.map(doc => [doc.id, doc]));
   readonly freeText = computed(() => this.request().mode === 'text' || !!this.request().requestText);
@@ -44,6 +64,12 @@ export class RequestReview {
     const files = assessmentFiles(previous);
     if (!files.length || previous?.status === status) return;
     this.changeReview.emit({documentId, assessment:{status, files, updated:new Date().toISOString()}});
+  }
+  confirmDelete(doc: DocumentType): void {
+    const dialog = this.modal.open<string, boolean>(ConfirmDocumentDeletion, {data:doc.name});
+    dialog.closed$.subscribe(confirmed => {
+      if (confirmed === true) this.changeReview.emit({documentId:doc.id, assessment:null});
+    });
   }
   edit(doc: DocumentType): void {
     const data = {doc, previous:requestedAssessment(this.editingRequest() ?? this.request(), doc.id)};

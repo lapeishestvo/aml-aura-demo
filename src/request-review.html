@@ -33,7 +33,7 @@
                 }
                 <div class="document-menu-divider" role="separator"></div>
                 <button type="button" class="document-menu-action" cdkMenuItem (cdkMenuItemTriggered)="edit(row.doc)"><aura-icon-edit [size]="20" aria-hidden="true" />Open and edit</button>
-                <button type="button" class="document-menu-action delete-document" cdkMenuItem (cdkMenuItemTriggered)="changeReview.emit({documentId:row.doc.id, assessment:null})"><aura-icon-trash [size]="20" aria-hidden="true" />Delete</button>
+                <button type="button" class="document-menu-action delete-document" cdkMenuItem (cdkMenuItemTriggered)="confirmDelete(row.doc)"><aura-icon-trash [size]="20" aria-hidden="true" />Delete</button>
               </div>
             </ng-template>
           } @else {
