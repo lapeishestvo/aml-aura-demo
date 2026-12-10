@@ -1,9 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
-import { createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
+import { createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -93,7 +93,8 @@ class PeopleList {
 class AmlApp {
   readonly active = signal('case');
   readonly role = signal<ReviewRole>('Analyst');
-  readonly cases = signal([...createCases(), ...createCustomerCareCases(), createManagerCase(), createComplianceCase(), createComplianceDocumentsCase(), createCccCase()]);
+  readonly now = signal(Date.now());
+  readonly cases = signal([...createCases(), ...createCustomerCareCases(), ...createReminderCases(this.now()), createManagerCase(), createComplianceCase(), createComplianceDocumentsCase(), createCccCase()]);
   readonly visibleCases = computed(() => casesForRole(this.cases(), this.role()));
   readonly selectedCaseId = signal('AML-2026-001');
   readonly currentCase = computed(() => this.visibleCases().find(item => item.id === this.selectedCaseId()) ?? this.visibleCases()[0]);
@@ -101,6 +102,24 @@ class AmlApp {
   readonly copied = signal(false);
   readonly reportNotice = signal(false);
   readonly panelErrors = signal<ReviewErrors>({});
+  constructor() {
+    const refresh = () => {
+      const now = Date.now();
+      this.now.set(now);
+      this.cases.update(items => {
+        const next = items.map(item => refreshReminder(item, now));
+        return next.some((item, i) => item !== items[i]) ? next : items;
+      });
+      const current = this.currentCase();
+      if (current && !this.selectedCaseId()) this.selectCase(current.id);
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    inject(DestroyRef).onDestroy(() => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    });
+  }
   readonly navigation = [
     { id: 'case', label: 'Case' }, { id: 'company-profile', label: 'Company profile' },
     { id: 'documents', label: 'Documents' }, { id: 'products', label: 'Products' },

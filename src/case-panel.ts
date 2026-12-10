@@ -1,4 +1,5 @@
 import { Component, computed, effect, input, output, untracked, viewChild, type TemplateRef } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { ChevronDown, FlipBackward } from '@aura-ng/icons/stroke';
@@ -17,15 +18,17 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
+import { requestAgeDays, isReminder, reminderEscalation, currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [CdkMenuModule, ChevronDown, FlipBackward, FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
+  imports: [DatePipe, CdkMenuModule, ChevronDown, FlipBackward, FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {
   readonly item = input.required<ReviewCase>();
+  readonly now = input.required<number>();
+  readonly requestAgeDays = requestAgeDays;
   readonly errors = input<ReviewErrors>({});
   readonly formChange = output<Partial<ReviewForm>>();
   readonly reviewChange = output<ReviewChange>();
@@ -102,19 +105,23 @@ export class CasePanel {
   }
   readonly waiting = computed(() => ['Waiting for documents', 'Waiting for clarification'].includes(this.item().status));
   readonly finished = computed(() => ['Closed', 'Escalated', 'De-escalated', 'Transferred'].includes(this.item().status));
-  readonly escalating = computed(() => isEscalation(this.item().form));
+  readonly reminder = computed(() => isReminder(this.item()));
+  readonly finalReminderChoice = computed(() => this.reminder() && this.item().reminderDay === 21 && this.item().edd === 1 && this.item().form.documents === 'no-info');
+  readonly escalating = computed(() => isEscalation(this.item().form) || reminderEscalation(this.item()));
   readonly finalDocumentsCheck = computed(() => this.infoReview() && this.item().edd === 3);
-  readonly taskChoices = [
+  readonly taskChoices = computed(() => [
     { value: 'relevant' as const, label: 'The client provided relevant information' },
-    { value: 'irrelevant' as const, label: 'Task is irrelevant to the case' },
-  ];
+    this.reminder() ? {value:'no-info' as const, label:'No info from the client'} : {value:'irrelevant' as const, label:'Task is irrelevant to the case'},
+  ]);
   readonly options = computed(() => infoReviewOptions(this.item()));
-  readonly hint = computed(() => this.finalDocumentsCheck()
+  readonly hint = computed(() => this.reminder() && this.item().reminderDay !== 21 && this.item().form.documents === 'no-info'
+    ? 'Remind the client in CRM chat' : this.finalDocumentsCheck()
     ? 'Upload the provided documents in the case and send the case to the compliance officer'
     : this.infoReview() && this.item().form.decision === 'clarification'
       ? 'Ask the client for clarification via CRM chat' : '');
   readonly buttonLabel = computed(() => {
     const item = this.item();
+    if (this.reminder()) return item.form.documents === 'no-info' && item.reminderDay !== 21 ? 'Remind the client' : 'Continue';
     if (this.transferring()) return 'Transfer the task';
     if (this.ccc()) return item.form.decision === 'not-suspicious' ? 'Close case' : item.form.decision === 'suspicious-report' ? 'Close and report' : 'Continue';
     if (this.compliance()) {

@@ -8,15 +8,35 @@ export type ReviewRole = typeof reviewRoles[number];
 export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
-export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'escalate'; documents: '' | 'relevant' | 'irrelevant'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
+export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'edd2' | 'escalate'; documents: '' | 'relevant' | 'irrelevant' | 'no-info'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
-type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp'>;
-export interface ReviewCase { backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay'>;
+export type ReminderDay = 7 | 14 | 21;
+export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
 export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
+export function isReminder(item: ReviewCase): boolean {
+  return item.status === 'Task review' && !!item.reminderDay;
+}
+export function reminderEscalation(item: ReviewCase): boolean {
+  return isReminder(item) && item.reminderDay === 21 && item.form.documents === 'no-info'
+    && (item.edd === 2 || item.form.next === 'escalate');
+}
+const dayInMs = 86_400_000;
+export function requestAgeDays(request: DocumentRequest, now: number): number {
+  return Math.floor((now - Date.parse(request.requestedAt)) / dayInMs);
+}
+export function refreshReminder(item: ReviewCase, now: number): ReviewCase {
+  if (item.role !== 'Analyst' || (item.edd !== 1 && item.edd !== 2) || !item.documentRequest
+      || (item.status !== 'Waiting for documents' && !isReminder(item))) return item;
+  const age = requestAgeDays(item.documentRequest, now);
+  const due = ([21, 14, 7] as const).find(day => age >= day);
+  if (!due || due <= (item.reminderDay ?? 0)) return item;
+  return {...item, status:'Task review', reminderDay:due, form:{...item.form, next:'', escalateTo:''}};
+}
 export function currentRequestMode(item: ReviewCase) {
   if (item.status === 'Task review') return 'summary';
   if (item.status === 'Info review') return 'upload';
@@ -68,6 +88,14 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
     });
     return errors;
   }
+  if (isReminder(item)) {
+    if (form.documents !== 'no-info' && form.documents !== 'relevant') errors.documents = required;
+    if (item.reminderDay === 21 && form.documents === 'no-info') {
+      if (item.edd === 1 && form.next !== 'edd2' && form.next !== 'escalate') errors.next = required;
+      if (reminderEscalation(item) && !['Manager', 'Compliance officer'].includes(form.escalateTo)) errors.escalateTo = required;
+    }
+    return errors;
+  }
   if (status === 'Task review') {
     if (!['relevant', 'irrelevant'].includes(form.documents)) errors.documents = required;
     if (form.decision) errors.case = 'Complete task review before choosing a case decision.';
@@ -115,7 +143,20 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   let documentRequest = item.documentRequest && publishAssessments(item.documentRequest);
   let previousDocumentRequests = item.previousDocumentRequests?.some(request => request.publishedAssessments)
     ? item.previousDocumentRequests.map(publishAssessments) : item.previousDocumentRequests;
-  if (isTaskTransfer(item)) {
+  let reminderDay: ReminderDay | undefined;
+  if (isReminder(item) && form.documents === 'no-info') {
+    if (item.reminderDay !== 21) {
+      status = 'Waiting for documents';
+      reminderDay = item.reminderDay;
+    } else if (reminderEscalation(item)) {
+      status = 'Escalated';
+      resolution = 'Escalated to ' + form.escalateTo;
+    } else {
+      status = 'Documents request';
+      edd = 2;
+    }
+  }
+  else if (isTaskTransfer(item)) {
     status = 'Transferred';
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
     resolution = 'Transferred to ' + transfer.to;
@@ -153,21 +194,21 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
   const backSteps = status === 'Documents request' || status === 'Info review'
-    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp}]
+    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay}]
     : undefined;
-  return { ...item, status, edd, backSteps, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
+  return { ...item, status, edd, backSteps, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
 }
-function sampleFirstRequest(): DocumentRequest {
-  const updated = '2026-11-26T12:00:00Z';
+function sampleFirstRequest(requestedAt = '2026-11-25T12:00:00Z'): DocumentRequest {
+  const updated = new Date(Date.parse(requestedAt) + dayInMs).toISOString();
   const reviewedFile = (name: string) => ({
     id:name, name:name + '.svg',
     blob:new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160"><text x="24" y="64">Demo document: ' + name + '</text></svg>'], {type:'image/svg+xml'}),
   });
   return {
-    edd:1, documentTypes:['invoice','cfdi','contract-agreement','business-correspondence'], requestedAt:'2026-11-25T12:00:00Z',
+    edd:1, documentTypes:['invoice','cfdi','contract-agreement','business-correspondence'], requestedAt,
     assessments:{
       invoice:{status:'Accepted', files:[reviewedFile('Invoice')], updated},
       cfdi:{status:'Flagged', files:[reviewedFile('CFDI')], updated},
@@ -236,6 +277,20 @@ export function createCustomerCareCases(): ReviewCase[] {
     documentRequest:{edd:2, documentTypes:['tax-documents'], requestedAt:'2026-12-02T12:00:00Z'},
   });
   return cases;
+}
+
+export function createReminderCases(now = Date.now()): ReviewCase[] {
+  const profiles = createCases().map(item => item.profile);
+  return ([1, 2] as const).flatMap(edd => ([7, 14, 21] as const).map((day, index) => {
+    const requestedAt = new Date(now - day * dayInMs).toISOString();
+    const history = edd === 2 ? [sampleFirstRequest(new Date(now - (day + 7) * dayInMs).toISOString())] : undefined;
+    return refreshReminder({
+      id:`AML-REMINDER-${edd}-${day}`, role:'Analyst', status:'Waiting for documents', edd,
+      profile:profiles[index], form:emptyForm(), previousDocumentRequests:history,
+      documentRequest:{edd, requestedAt, documentTypes:edd === 1
+        ? ['invoice','cfdi','contract-agreement','business-correspondence','tax-documents'] : ['tax-documents']},
+    }, now);
+  }));
 }
 
 export function createManagerCase(): ReviewCase {

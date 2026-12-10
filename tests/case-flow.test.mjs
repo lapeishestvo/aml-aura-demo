@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const output = mkdtempSync(join(tmpdir(), 'aml-case-flow-'));
 execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',output,'--target','ES2022','--module','commonjs','--skipLibCheck']);
-const { createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+const { createReminderCases, refreshReminder, createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError } = createRequire(import.meta.url)(join(output, 'case-model.js'));
 const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(join(output, 'document-types.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
@@ -693,5 +693,51 @@ test('Deleting an upload resets only the selected row and keeps it available for
     assert.deepEqual(supportingDocumentGroups(removed,[])[0].request.documentTypes, initial.documentTypes);
     assert.deepEqual(supportingDocumentGroups(publishAssessments(removed),[])[0].request.documentTypes, [other]);
     assert.equal(requestedAssessment(recordAssessment(removed,{documentId:id,assessment:upload}),id),upload);
+  }
+});
+
+test('Timeouts use the original request date and return once per milestone for both EDD levels', () => {
+  const now = Date.UTC(2026, 11, 10);
+  const day = 86400000;
+  for (const seed of createReminderCases(now).filter(item => item.reminderDay === 7)) {
+    let item = {...seed, status:'Waiting for documents', reminderDay:undefined};
+    const start = Date.parse(item.documentRequest.requestedAt);
+    for (const due of [7, 14, 21]) {
+      assert.equal(refreshReminder(item, start + due * day - 1), item);
+      item = refreshReminder(item, start + due * day);
+      assert.equal(item.status, 'Task review');
+      assert.equal(item.reminderDay, due);
+      assert.equal(advanceCase(ready(item, {documents:'irrelevant'})).status, 'Task review');
+      assert.equal(confirmRelevance(item).status, 'Info review');
+      if (due < 21) {
+        item = advanceCase(ready(item, {documents:'no-info'}));
+        assert.equal(item.status, 'Waiting for documents');
+        assert.equal(refreshReminder(item, start + due * day), item);
+      }
+    }
+  }
+});
+
+test('Day 21 requires a recipient or, on EDD-1 only, a new EDD-2 request', () => {
+  const finals = createReminderCases().filter(item => item.reminderDay === 21);
+  for (const item of finals) {
+    const absent = ready(item, {documents:'no-info'});
+    assert.equal(advanceCase(absent), absent);
+    for (const escalateTo of ['Manager', 'Compliance officer']) {
+      const escalated = advanceCase(ready(absent, {next:item.edd === 1 ? 'escalate' : '', escalateTo}));
+      assert.equal(escalated.status,'Escalated');
+      assert.equal(escalated.resolution,'Escalated to ' + escalateTo);
+    }
+    const restart = ready(absent, {next:'edd2'});
+    const result = advanceCase(restart);
+    if (item.edd === 1) {
+      assert.equal(result.edd,2);
+      assert.equal(result.status,'Documents request');
+      assert.equal(result.reminderDay,undefined);
+      assert.equal(result.backSteps.at(-1).reminderDay,21);
+      const sent = advanceCase(ready(result, {requestMode:'text'}));
+      assert.deepEqual(sent.previousDocumentRequests,[item.documentRequest]);
+      assert.equal(refreshReminder(sent, Date.parse(sent.documentRequest.requestedAt) + 7 * 86400000).reminderDay,7);
+    } else assert.equal(result,restart);
   }
 });

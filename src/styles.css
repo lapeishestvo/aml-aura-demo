@@ -322,6 +322,15 @@ aura-form-field.field-invalid .aura-form-field-wrapper,
 .review-rows.chat-request { padding: 0 20px; gap: 20px; font-size: 15px; line-height: 20px; }
 .decision-title:has(+ aml-request-review .chat-request) { padding-bottom: 4px; }
 .review-row > img { flex: none; }
+.reminder-heading { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; padding: 20px; font-size: 15px; line-height: 20px; }
+.reminder-heading h3 { font-size: 17px; font-weight: 600; }
+.reminder-heading span, .reminder-heading small { text-align: right; }
+.reminder-heading time, .reminder-heading small { font-size: 13px; line-height: 16px; color: var(--color-tig-neutral-secondary); }
+.reminder-rows:not(.chat-request) { gap: 0; padding-bottom: 8px; }
+.reminder-rows .review-row { position: relative; min-height: 64px; }
+.reminder-rows.editable-documents .review-row { min-height: 48px; }
+.reminder-rows:not(.editable-documents) .review-row + .review-row::before { content: ''; position: absolute; top: 0; left: 44px; right: 4px; border-top: 1px solid var(--color-border-neutral-subtle); }
+.review-rows.reminder-rows.editable-documents .review-row::before { display: none; }
 .review-summary { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 .review-name { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
 .review-date { color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }

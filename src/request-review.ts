@@ -15,6 +15,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
+  readonly compactDates = input(false);
   readonly editingRequest = input<DocumentRequest>();
   readonly mode = input.required<'summary' | 'history' | 'upload' | 'standard'>();
   readonly changeReview = output<ReviewChange>();
