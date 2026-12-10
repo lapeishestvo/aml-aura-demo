@@ -330,7 +330,8 @@ aura-form-field.field-invalid .aura-form-field-wrapper,
 .reminder-rows .review-row { position: relative; min-height: 64px; }
 .reminder-rows.editable-documents .review-row { min-height: 48px; }
 .reminder-rows:not(.editable-documents) .review-row + .review-row::before { content: ''; position: absolute; top: 0; left: 44px; right: 4px; border-top: 1px solid var(--color-border-neutral-subtle); }
-.review-rows.reminder-rows.editable-documents .review-row::before { display: none; }
+.review-rows.reminder-rows.editable-documents .review-row { min-height: 56px; }
+.review-rows.reminder-rows.editable-documents .review-row + .review-row::before { display: block; }
 .review-summary { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 .review-name { font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
 .review-date { color: var(--color-tig-neutral-secondary); font-size: 13px; line-height: 16px; }
@@ -340,6 +341,9 @@ aura-form-field.field-invalid .aura-form-field-wrapper,
 .editable-documents .review-row { position: relative; min-height: 56px; }
 .editable-documents .review-row + .review-row::before { content: ''; position: absolute; left: 44px; right: 4px; top: -4px; border-top: 1px solid var(--color-border-neutral-subtle,#d8dbe5); }
 .review-actions { display: flex; align-items: center; gap: 10px; }
+.document-download[auraButton] { flex: none; width: 32px; height: 32px; min-width: 32px; padding: 0; border-radius: 8px; color: var(--color-tig-neutral-secondary); }
+.download-menu { max-width: min(320px, 90vw); }
+.download-menu button { overflow-wrap: anywhere; height: auto; min-height: 40px; }
 .doc-chip { display: inline-flex; justify-content: center; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; color: var(--color-tig-neutral-primary); background: var(--color-bg-neutral-secondary); }
 button.doc-chip { cursor: pointer; min-width: 104px; }
 button.doc-chip.availability { min-width: 120px; }
@@ -358,7 +362,7 @@ button.doc-chip.availability { min-width: 120px; }
 .document-status-menu .delete-document { color: var(--color-tig-error-primary); }
 @container (max-width: 340px) {
   .editable-documents .review-row { flex-wrap: wrap; }
-  .editable-documents .review-actions { width: 100%; justify-content: flex-end; }
+  .editable-documents .review-actions:has(button.doc-chip) { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
 aml-document-editor { width: min(520px, calc(100vw - 40px)); }
 aml-document-editor h2 { font-size: 20px; line-height: 24px; font-weight: 650; }

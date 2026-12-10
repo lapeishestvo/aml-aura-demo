@@ -10,21 +10,18 @@
       <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
       <div class="review-summary">
         <div class="review-name">{{ row.doc.name }}</div>
-        @for (file of row.files; track file.id) {
-          <button class="text-link" type="button" (click)="download(file)" [attr.aria-label]="'Download ' + file.name">{{ file.name }}</button>
-        }
         @if (mode() === 'summary' && !compactDates()) {
           <div class="review-date">{{ row.assessment ? '' : 'Requested ' }}{{ (row.assessment?.updated || request().requestedAt) | date:'MMMM d':'':'en-US' }}</div>
         }
       </div>
-      @if (mode() === 'final' || mode() === 'history') {
-        <span class="doc-chip" [attr.data-status]="row.assessment?.status">{{ row.assessment?.status || 'Not provided' }}</span>
-      } @else if (mode() === 'summary') {
-        @if (row.assessment; as assessment) {
-          <span class="doc-chip summary-status" [attr.data-status]="assessment.status">{{ assessment.status }}</span>
-        }
-      } @else {
-        <div class="review-actions">
+      <div class="review-actions">
+        @if (mode() === 'final' || mode() === 'history') {
+          <span class="doc-chip" [attr.data-status]="row.assessment?.status">{{ row.assessment?.status || 'Not provided' }}</span>
+        } @else if (mode() === 'summary') {
+          @if (row.assessment; as assessment) {
+            <span class="doc-chip summary-status" [attr.data-status]="assessment.status">{{ assessment.status }}</span>
+          }
+        } @else {
           @if (row.verdict; as verdict) {
             <button class="doc-chip" type="button" [attr.data-status]="verdict" [cdkMenuTriggerFor]="verdictMenu" [cdkMenuPosition]="positions" [attr.aria-label]="row.doc.name + ': ' + verdict">
               {{ verdict }}<span class="chip-chevron" aria-hidden="true"></span>
@@ -52,8 +49,28 @@
               </div>
             </ng-template>
           }
-        </div>
-      }
+        }
+        @if (row.assessment) {
+          @if (row.files.length > 1) {
+            <button auraButton size="xs" appearance="secondary" class="document-download" type="button"
+              [attr.aria-label]="'Download ' + row.doc.name" [cdkMenuTriggerFor]="downloadMenu" [cdkMenuPosition]="positions">
+              <aura-icon-download [size]="16" aria-hidden="true" />
+            </button>
+            <ng-template #downloadMenu>
+              <div cdkMenu class="document-status-menu download-menu" [attr.aria-label]="'Files for ' + row.doc.name">
+                @for (file of row.files; track file.id) {
+                  <button type="button" cdkMenuItem (cdkMenuItemTriggered)="download(file)">{{ file.name }}</button>
+                }
+              </div>
+            </ng-template>
+          } @else {
+            <button auraButton size="xs" appearance="secondary" class="document-download" type="button"
+              [disabled]="!row.files.length" [attr.aria-label]="'Download ' + row.doc.name"
+              [title]="row.files.length ? 'Download ' + row.files[0].name : 'No file to download'"
+              (click)="download(row.files[0])"><aura-icon-download [size]="16" aria-hidden="true" /></button>
+          }
+        }
+      </div>
     </div>
   }
 </section>

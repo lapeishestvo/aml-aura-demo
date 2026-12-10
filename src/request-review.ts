@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
-import { Edit, Trash } from '@aura-ng/icons/stroke';
+import { Download, Edit, Trash } from '@aura-ng/icons/stroke';
 import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraModalCardDirective, AuraModalComponents, AuraModalService, injectModalContext } from '@aura-ng/modal';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
@@ -29,7 +29,7 @@ class ConfirmDocumentDeletion {
 
 @Component({
   selector:'aml-request-review', standalone:true,
-  imports:[DatePipe, CdkMenuModule, Edit, Trash],
+  imports:[DatePipe, CdkMenuModule, AuraButtonComponent, Download, Edit, Trash],
   templateUrl:'./request-review.html',
 })
 export class RequestReview {
@@ -48,7 +48,7 @@ export class RequestReview {
     const assessment = requestedAssessment(this.request(), id);
     const status = assessment?.status;
     const unavailable = status === 'Missing' || status === 'Not required';
-    return [{doc, assessment, files:this.mode() === 'final' ? assessmentFiles(assessment) : [], verdict:unavailable ? undefined : status, availability:unavailable ? status : 'Not provided'}];
+    return [{doc, assessment, files:assessmentFiles(assessment), verdict:unavailable ? undefined : status, availability:unavailable ? status : 'Not provided'}];
   }));
   readonly availabilityChoices = ['Not required', 'Missing'] as const;
   readonly verdictChoices = ['Accepted', 'Flagged'] as const;
