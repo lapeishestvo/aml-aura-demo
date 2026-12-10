@@ -1,6 +1,6 @@
 <header class="case-header action-header">
   <div class="action-heading">
-    <h2>{{ requesting() ? 'Info request' : item().status }}@if (item().edd) { <span class="secondary"> EDD-{{ item().edd }}</span> }</h2>
+    <h2>{{ complianceInfoReview() ? 'Info Review' : requesting() ? 'Info request' : item().status }}@if (item().edd) { <span class="secondary">{{ complianceInfoReview() ? ' - ' : ' ' }}EDD-{{ item().edd }}</span> }</h2>
     @if (backDestination(); as destination) {
       <button class="case-edit" type="button" [cdkMenuTriggerFor]="editMenu" [cdkMenuPosition]="editPositions">Edit<aura-icon-chevron-down [size]="16" aria-hidden="true" /></button>
       <ng-template #editMenu>
@@ -63,7 +63,7 @@
         <h3 class="decision-title">Follow-up</h3>
         <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
-        @if (taskReview() || infoReview() || complianceDocumentsReview()) {
+        @if (taskReview() || infoReview()) {
           @if (item().documentRequest; as request) {
             @if (reminder() && item().reminderDay; as day) {
               <div class="reminder-heading">

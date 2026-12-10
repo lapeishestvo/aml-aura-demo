@@ -7,7 +7,7 @@ import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraModalCardDirective, AuraModalComponents, AuraModalService, injectModalContext } from '@aura-ng/modal';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
 import { documentTypes, type DocumentType } from './document-types';
-import { assessmentFiles, requestedAssessment, type UnprovidedStatus, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
+import { assessmentFiles, requestedAssessment, type DocumentFile, type UnprovidedStatus, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
 import { DocumentEditor, type EditorData } from './document-editor';
 
 @Component({
@@ -36,7 +36,7 @@ export class RequestReview {
   readonly request = input.required<DocumentRequest>();
   readonly compactDates = input(false);
   readonly editingRequest = input<DocumentRequest>();
-  readonly mode = input.required<'summary' | 'history' | 'upload' | 'standard'>();
+  readonly mode = input.required<'summary' | 'history' | 'upload' | 'final'>();
   readonly changeReview = output<ReviewChange>();
   private readonly modal = inject(AuraModalService);
   private readonly drawer = inject(AuraDrawerService);
@@ -48,7 +48,7 @@ export class RequestReview {
     const assessment = requestedAssessment(this.request(), id);
     const status = assessment?.status;
     const unavailable = status === 'Missing' || status === 'Not required';
-    return [{doc, assessment, verdict:unavailable ? undefined : status, availability:unavailable ? status : 'Not provided'}];
+    return [{doc, assessment, files:this.mode() === 'final' ? assessmentFiles(assessment) : [], verdict:unavailable ? undefined : status, availability:unavailable ? status : 'Not provided'}];
   }));
   readonly availabilityChoices = ['Not required', 'Missing'] as const;
   readonly verdictChoices = ['Accepted', 'Flagged'] as const;
@@ -56,6 +56,14 @@ export class RequestReview {
     {originX:'end', originY:'bottom', overlayX:'end', overlayY:'top', offsetY:4},
     {originX:'end', originY:'top', overlayX:'end', overlayY:'bottom', offsetY:-4},
   ];
+  download(file: DocumentFile): void {
+    const url = URL.createObjectURL(file.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   setUnavailable(documentId: string, status: UnprovidedStatus): void {
     this.changeReview.emit({documentId, assessment:{status, updated:new Date().toISOString()}});
   }

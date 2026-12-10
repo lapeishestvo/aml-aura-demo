@@ -1,4 +1,4 @@
-<section class="review-rows" [class.reminder-rows]="compactDates()" [class.step-review]="mode() !== 'standard'" [class.chat-request]="freeText()" [class.editable-documents]="!freeText() && mode() !== 'summary'" [attr.aria-label]="freeText() ? 'Requested information' : 'Requested documents'">
+<section class="review-rows" [class.reminder-rows]="compactDates()" [class.step-review]="mode() !== 'final'" [class.chat-request]="freeText()" [class.editable-documents]="!freeText() && mode() !== 'summary'" [attr.aria-label]="freeText() ? 'Requested information' : 'Requested documents'">
   @if (!compactDates() && (freeText() || mode() !== 'summary')) {
     <time [attr.datetime]="request().requestedAt">{{ request().requestedAt | date:'MMMM d':'':'en-US' }}</time>
   }
@@ -10,11 +10,14 @@
       <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
       <div class="review-summary">
         <div class="review-name">{{ row.doc.name }}</div>
+        @for (file of row.files; track file.id) {
+          <button class="text-link" type="button" (click)="download(file)" [attr.aria-label]="'Download ' + file.name">{{ file.name }}</button>
+        }
         @if (mode() === 'summary' && !compactDates()) {
           <div class="review-date">{{ row.assessment ? '' : 'Requested ' }}{{ (row.assessment?.updated || request().requestedAt) | date:'MMMM d':'':'en-US' }}</div>
         }
       </div>
-      @if (mode() === 'history') {
+      @if (mode() === 'final' || mode() === 'history') {
         <span class="doc-chip" [attr.data-status]="row.assessment?.status">{{ row.assessment?.status || 'Not provided' }}</span>
       } @else if (mode() === 'summary') {
         @if (row.assessment; as assessment) {

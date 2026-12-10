@@ -2,7 +2,7 @@ import type { CaseTypology } from './case-typologies';
 
 export interface DocumentPage { id: string; name: string; image: Blob; }
 export interface DocumentFile { id: string; name: string; blob: Blob; }
-export type Verdict = 'Accepted' | 'Flagged' | 'Provided';
+export type Verdict = 'Accepted' | 'Flagged';
 export type UnprovidedStatus = 'Not required' | 'Missing';
 export type Assessment =
   | { status: Verdict; files: DocumentFile[]; reason?: string; updated: string }
@@ -56,7 +56,7 @@ export function recordAssessment(request: DocumentRequest, {documentId, assessme
   } else if (assessment.status === 'Not required' || assessment.status === 'Missing') {
     assessments[documentId] = {status:assessment.status, updated:assessment.updated};
   } else {
-    if (!assessmentFiles(assessment).length) return request;
+    if ((assessment.status !== 'Accepted' && assessment.status !== 'Flagged') || !assessmentFiles(assessment).length) return request;
     assessments[documentId] = assessment;
   }
   return {...request, publishedAssessments:request.publishedAssessments ?? request.assessments ?? {},

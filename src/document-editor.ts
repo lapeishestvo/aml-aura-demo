@@ -21,11 +21,12 @@ export class DocumentEditor {
   private readonly saved = this.ctx.data.previous;
   private readonly destroyRef = inject(DestroyRef);
   readonly files = signal(assessmentFiles(this.saved));
-  readonly verdict = signal<Verdict>(this.saved && ('files' in this.saved || 'pages' in this.saved) ? this.saved.status : 'Provided');
+  readonly verdict = signal<Verdict | null>(this.saved?.status === 'Accepted' || this.saved?.status === 'Flagged' ? this.saved.status : null);
   readonly loading = signal(false);
   readonly dragging = signal(false);
   readonly error = signal('');
   readonly attemptedSave = signal(false);
+  readonly verdictMissing = computed(() => this.attemptedSave() && !this.verdict());
   readonly fileMissing = computed(() => this.attemptedSave() && !this.files().length);
   readonly choices = [{value:'Accepted', label:'Accept'}, {value:'Flagged', label:'Flag'}] as const;
 
@@ -67,8 +68,9 @@ export class DocumentEditor {
   save(): void {
     if (this.loading()) return;
     this.attemptedSave.set(true);
-    if (!this.files().length) return;
-    const reason = this.verdict() === 'Flagged' && this.saved?.status === 'Flagged' ? this.saved.reason : undefined;
-    this.ctx.close({status:this.verdict(), files:this.files(), reason, updated:new Date().toISOString()});
+    const status = this.verdict();
+    if (!this.files().length || !status) return;
+    const reason = status === 'Flagged' && this.saved?.status === 'Flagged' ? this.saved.reason : undefined;
+    this.ctx.close({status, files:this.files(), reason, updated:new Date().toISOString()});
   }
 }

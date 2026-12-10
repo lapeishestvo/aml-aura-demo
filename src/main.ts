@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
-import { createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
+import { currentRequestMode, isComplianceInfoReview, createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -91,6 +91,7 @@ class PeopleList {
   templateUrl: './app.html',
 })
 class AmlApp {
+  readonly isComplianceInfoReview = isComplianceInfoReview;
   readonly active = signal('case');
   readonly role = signal<ReviewRole>('Analyst');
   readonly now = signal(Date.now());
@@ -154,7 +155,7 @@ class AmlApp {
   }
   updateReview(id: string, change: ReviewChange): void {
     this.cases.update(items => items.map(item => {
-      if (item.id !== id) return item;
+      if (item.id !== id || currentRequestMode(item) !== 'upload') return item;
       return item.documentRequest ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item;
     }));
   }

@@ -18,7 +18,7 @@ import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
 import { documentTypes } from './document-types';
-import { requestAgeDays, isReminder, reminderEscalation, currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
+import { isComplianceInfoReview, requestAgeDays, isReminder, reminderEscalation, currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
@@ -75,15 +75,15 @@ export class CasePanel {
     {value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious'},
     {value: 'suspicious-report' as Decision, label: 'Close case as suspicious and report'},
   ];
-  readonly complianceDocumentsReview = computed(() => this.item().role === 'Compliance officer' && this.item().status === 'Documents review');
-  readonly compliance = computed(() => this.item().status === 'Compliance officer review' || this.complianceDocumentsReview());
+  readonly complianceInfoReview = computed(() => isComplianceInfoReview(this.item()));
+  readonly compliance = computed(() => this.item().status === 'Compliance officer review' || this.complianceInfoReview());
   readonly reporting = computed(() => (this.compliance() || this.ccc()) && this.item().form.decision === 'suspicious-report');
   readonly complianceReport = computed(() => this.reporting() && this.item().status === 'Compliance officer review');
   readonly complianceChoices = computed(() => [
     {value: 'not-suspicious' as Decision, label: 'Client is no longer suspicious'},
-    ...this.complianceDocumentsReview() ? [] : [{value: 'edd3' as Decision, label: 'Request additional documents (EDD-3)'}],
+    ...this.complianceInfoReview() ? [] : [{value: 'edd3' as Decision, label: 'Request additional documents (EDD-3)'}],
     {value: 'suspicious-report' as Decision, label: 'Close case as suspicious and report'},
-    {value: 'escalate-ccc' as Decision, label: this.complianceDocumentsReview() ? 'Escalate case to CCC' : 'Escalate to the CCC'},
+    {value: 'escalate-ccc' as Decision, label: this.complianceInfoReview() ? 'Escalate case to CCC' : 'Escalate to the CCC'},
   ]);
   readonly reviewChoices = computed(() => this.ccc() ? this.cccChoices : this.compliance() ? this.complianceChoices() : this.managerChoices);
   readonly manager = computed(() => this.item().status === 'Manager review');
@@ -108,7 +108,7 @@ export class CasePanel {
   readonly reminder = computed(() => isReminder(this.item()));
   readonly finalReminderChoice = computed(() => this.reminder() && this.item().reminderDay === 21 && this.item().edd === 1 && this.item().form.documents === 'no-info');
   readonly escalating = computed(() => isEscalation(this.item().form) || reminderEscalation(this.item()));
-  readonly finalDocumentsCheck = computed(() => this.infoReview() && this.item().edd === 3);
+  readonly finalDocumentsCheck = computed(() => this.infoReview() && this.item().role === 'Analyst' && this.item().edd === 3);
   readonly taskChoices = computed(() => [
     { value: 'relevant' as const, label: 'The client provided relevant information' },
     this.reminder() ? {value:'no-info' as const, label:'No info from the client'} : {value:'irrelevant' as const, label:'Task is irrelevant to the case'},
@@ -127,7 +127,7 @@ export class CasePanel {
     if (this.compliance()) {
       if (item.form.decision === 'not-suspicious') return 'Close case';
       if (item.form.decision === 'edd3') return 'Start EDD3';
-      if (item.form.decision === 'suspicious-report') return this.complianceDocumentsReview() ? 'Close case' : 'Close and report';
+      if (item.form.decision === 'suspicious-report') return this.complianceInfoReview() ? 'Close case' : 'Close and report';
       if (item.form.decision === 'escalate-ccc') return 'Escalate case';
       return 'Continue';
     }

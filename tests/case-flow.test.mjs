@@ -86,7 +86,7 @@ test('EDD-3 keeps the case for upload before sending it to compliance', () => {
   assert.equal(result.id,item.id);
   assert.equal(result.profile,item.profile);
   assert.equal(result.edd,3);
-  assert.equal(result.status,'Documents review');
+  assert.equal(result.status,'Info review');
   assert.deepEqual(casesForRole([result],'Compliance officer'),[result]);
   assert.equal(result.resolution,'Sent to the compliance officer');
   assert.equal(result.lastFollowUp,'Reviewed for compliance');
@@ -182,7 +182,7 @@ test('Compliance has two independent cases and keeps drafts while switching betw
   const documents = createComplianceDocumentsCase();
   assert.notEqual(review.id,documents.id);
   assert.notEqual(review.profile.companyId,documents.profile.companyId);
-  assert.equal(documents.status,'Documents review');
+  assert.equal(documents.status,'Info review');
   assert.equal(documents.edd,3);
   documents.form.followUp = 'Checked source of funds';
   documents.form.operationDescription = 'Documented transfer';
@@ -282,7 +282,7 @@ test('Completing analyst cases removes them in turn and leaves an empty queue', 
   for (const role of ['Manager','CCC']) assert.deepEqual(casesForRole(items,role),casesForRole(otherRoles,role));
   const officerCases = casesForRole(items,'Compliance officer');
   assert.deepEqual(officerCases.filter(item => item.id !== analyst[2].id), casesForRole(otherRoles,'Compliance officer'));
-  assert.equal(officerCases.find(item => item.id === analyst[2].id)?.status,'Documents review');
+  assert.equal(officerCases.find(item => item.id === analyst[2].id)?.status,'Info review');
   // Switching roles does not restore completed analyst cases.
   assert.deepEqual(casesForRole(items,'Analyst'),[]);
 });
@@ -382,7 +382,7 @@ test('Relevant Customer Care EDD-3 tasks go through info review before handoff',
   assert.deepEqual(casesForRole([item],'Analyst'),[item]);
   assert.ok(validationError(ready(task,{documents:'relevant',decision:'edd2'})));
   const result = advanceCase(ready(item,{followUp:'Reviewed'}));
-  assert.equal(result.status,'Documents review');
+  assert.equal(result.status,'Info review');
   assert.deepEqual(casesForRole([result],'Compliance officer'),[result]);
   assert.equal(result.resolution,'Sent to the compliance officer');
   assert.equal(result.lastFollowUp,'Reviewed');
@@ -452,12 +452,15 @@ test('Uploaded documents require a file and can be flagged without a reason', ()
   const documentId = request.documentTypes[0];
   const blob = new Blob(['sample']);
   const files = [{id:'invoice', name:'invoice.pdf', blob}];
-  for (const status of ['Provided', 'Accepted', 'Flagged']) {
+  for (const status of ['Accepted', 'Flagged']) {
     const assessment = {status, files, updated:'2026-12-08'};
     assert.equal(recordAssessment(request,{documentId,assessment:{...assessment,files:[]}}),request);
     const saved = recordAssessment(request,{documentId,assessment}).assessments[documentId];
     assert.equal(saved.status,status);
     assert.deepEqual(assessmentFiles(saved),files);
+  }
+  for (const status of ['', 'Provided']) {
+    assert.equal(recordAssessment(request,{documentId, assessment:{status,files,updated:'2026-12-08'}}),request);
   }
   const previous = {status:'Flagged',pages:[{id:'1',name:'scan.png',image:blob}],reason:'Missing pages'};
   assert.deepEqual(assessmentFiles(previous),[{id:'1',name:'scan.png',blob}]);
@@ -481,7 +484,7 @@ test('Legacy replacement is shown as Not required and does not restrict other do
 test('A subsequent document request retains the previous request and its reviewed pages in the case', () => {
   const item = createCases()[1];
   const page = {id:'p1', name:'invoice.png', image:new Blob(['scan'])};
-  const previous = {...item.documentRequest, assessments:{invoice:{status:'Provided', pages:[page], reason:'', updated:'2026-12-07'}}};
+  const previous = {...item.documentRequest, assessments:{invoice:{status:'Accepted', pages:[page], reason:'', updated:'2026-12-07'}}};
   const request = advanceCase(ready(confirmRelevance({...item, documentRequest:previous}), {decision:'edd2'}));
   const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
   assert.equal(next.previousDocumentRequests[0], request.documentRequest);
@@ -561,7 +564,7 @@ test('Changing availability clears the files and verdict, and saving an upload r
   const file = {id:'scan', name:'invoice.pdf', blob:new Blob(['scan'])};
   const updated = '2026-12-09';
   for (const status of ['Missing', 'Not required']) {
-    for (const verdict of ['Provided', 'Accepted', 'Flagged']) {
+    for (const verdict of ['Accepted', 'Flagged']) {
       const uploaded = {status:verdict, files:[file], updated};
       const submitted = recordAssessment(initial,{documentId, assessment:uploaded});
       const unavailable = recordAssessment(submitted,{documentId, assessment:{status,updated}});
@@ -652,7 +655,7 @@ test('An uploaded invoice appears in the company profile only after a successful
   const { supportingDocumentGroups, recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
   const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
   const review = confirmRelevance(createCases()[1]);
-  const invoice = {status:'Provided',files:[{id:'invoice',name:'invoice.pdf',blob:new Blob(['invoice'])}],updated:'2026-12-09'};
+  const invoice = {status:'Accepted',files:[{id:'invoice',name:'invoice.pdf',blob:new Blob(['invoice'])}],updated:'2026-12-09'};
   const draft = {...review, documentRequest:recordAssessment(review.documentRequest,{documentId:'invoice',assessment:invoice})};
   const profile = item => supportingDocumentGroups(item.documentRequest, item.previousDocumentRequests ?? []);
   assert.equal(draft.documentRequest.assessments.invoice, invoice);
@@ -678,7 +681,11 @@ test('Document actions follow the case stage and switch to history when starting
   const request = advanceCase(ready(review, {decision:'edd2'}));
   assert.equal(currentRequestMode(request), 'history');
   assert.equal(currentRequestMode(moveCaseBack(request)), 'upload');
-  assert.equal(currentRequestMode(createComplianceDocumentsCase()), 'standard');
+  const handoff = advanceCase(confirmRelevance(createCases()[2]));
+  assert.equal(currentRequestMode(handoff),'final');
+  assert.equal(moveCaseBack(handoff),handoff);
+  assert.ok(validationError(handoff));
+  assert.equal(currentRequestMode(createComplianceDocumentsCase()), 'final');
 });
 
 test('Deleting an upload resets only the selected row and keeps it available for re-upload', () => {
@@ -686,7 +693,7 @@ test('Deleting an upload resets only the selected row and keeps it available for
   const initial = createCases()[1].documentRequest;
   const [id, other] = initial.documentTypes;
   const file = {id:'scan',name:'scan.pdf',blob:new Blob(['scan'])};
-  for (const status of ['Provided','Accepted','Flagged']) {
+  for (const status of ['Accepted','Flagged']) {
     const upload = {status,files:[file],updated:'2026-12-10'};
     const saved = recordAssessment(initial,{documentId:other,assessment:upload});
     const published = publishAssessments(recordAssessment(saved,{documentId:id,assessment:upload}));
@@ -752,7 +759,7 @@ test('Day 21 requires a recipient or, on EDD-1 only, a new EDD-2 request', () =>
 
 test('A successful info review publishes uploaded files and fills empty document statuses at every EDD level', () => {
   const { supportingDocumentGroups } = createRequire(import.meta.url)(join(output, 'document-review.js'));
-  const provided = {status:'Provided', files:[{id:'scan', name:'scan.pdf', blob:new Blob(['scan'])}], updated:'2026-12-01'};
+  const provided = {status:'Accepted', files:[{id:'scan', name:'scan.pdf', blob:new Blob(['scan'])}], updated:'2026-12-01'};
   for (const edd of [1, 2, 3]) {
     const task = {...createCases()[1], edd};
     const documentRequest = {...task.documentRequest, edd, assessments:{invoice:provided}};
@@ -779,7 +786,7 @@ test('Role queues sort by EDD and keep tasks in their existing order within each
 test('The sample compliance document review opens with analyst results in its EDD-3 request', () => {
   const request = createComplianceDocumentsCase().documentRequest;
   assert.equal(request.edd, 3);
-  assert.equal(request.assessments['tax-documents'].status,'Provided');
+  assert.equal(request.assessments['tax-documents'].status,'Accepted');
   assert.ok(request.assessments['tax-documents'].files[0].blob.size);
   assert.equal(request.assessments['bank-statement'].status,'Missing');
 });

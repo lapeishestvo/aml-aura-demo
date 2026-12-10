@@ -5,7 +5,7 @@ import { markUnassessedMissing, publishAssessments, type DocumentRequest } from 
 
 export const reviewRoles = ['Analyst', 'Manager', 'Compliance officer', 'CCC'] as const;
 export type ReviewRole = typeof reviewRoles[number];
-export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Documents review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
+export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
 export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'edd2' | 'escalate'; documents: '' | 'relevant' | 'irrelevant' | 'no-info'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
@@ -37,10 +37,13 @@ export function refreshReminder(item: ReviewCase, now: number): ReviewCase {
   if (!due || due <= (item.reminderDay ?? 0)) return item;
   return {...item, status:'Task review', reminderDay:due, form:{...item.form, next:'', escalateTo:''}};
 }
+export function isComplianceInfoReview(item: ReviewCase): boolean {
+  return item.role === 'Compliance officer' && item.status === 'Info review' && item.edd === 3;
+}
 export function currentRequestMode(item: ReviewCase) {
+  if (isComplianceInfoReview(item)) return 'final';
   if (item.status === 'Task review') return 'summary';
   if (item.status === 'Info review') return 'upload';
-  if (item.status === 'Documents review' && item.role === 'Compliance officer') return 'standard';
   return 'history';
 }
 export function requestHistory(item: ReviewCase): DocumentRequest[] {
@@ -105,7 +108,7 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
     }
     return errors;
   }
-  if (status === 'Info review' && item.edd === 3) {
+  if (status === 'Info review' && item.edd === 3 && item.role === 'Analyst') {
     return form.decision ? {case:'Send the case to the compliance officer.'} : {};
   }
 
@@ -113,7 +116,9 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
   switch (status) {
     case 'CCC review': allowed = ['not-suspicious','suspicious-report']; break;
     case 'Compliance officer review': allowed = ['not-suspicious','edd3','suspicious-report','escalate-ccc']; break;
-    case 'Documents review': allowed = ['not-suspicious','suspicious-report','escalate-ccc']; break;
+    case 'Info review':
+      allowed = isComplianceInfoReview(item) ? ['not-suspicious','suspicious-report','escalate-ccc'] : infoReviewOptions(item).map(option => option.value);
+      break;
     case 'Manager review': allowed = ['de-escalate','escalate-compliance']; break;
     case 'Initial review': allowed = ['true-positive','false-positive']; break;
     default: allowed = infoReviewOptions(item).map(option => option.value);
@@ -168,7 +173,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
     resolution = form.decision === 'suspicious-report' ? 'Closed as suspicious and report recorded' : 'Client is no longer suspicious';
     if (form.decision === 'suspicious-report') report = { operationDescription: form.operationDescription.trim(), suspiciousReason: form.suspiciousReason.trim() };
   }
-  else if (item.role === 'Compliance officer' && ['Compliance officer review', 'Documents review'].includes(item.status)) {
+  else if (item.status === 'Compliance officer review' || isComplianceInfoReview(item)) {
     if (form.decision === 'edd3') { status = 'Documents request'; edd = 3; }
     else if (form.decision === 'escalate-ccc') { status = 'Escalated'; resolution = 'Escalated to the CCC'; }
     else {
@@ -191,7 +196,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   }
   else if (item.edd === 3 && item.status === 'Info review') {
     role = 'Compliance officer';
-    status = 'Documents review';
+    status = 'Info review';
     resolution = 'Sent to the compliance officer';
   }
   else if (isEscalation(form)) { status = 'Escalated'; resolution = 'Escalated to ' + form.escalateTo; }
@@ -202,7 +207,7 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   if (documentRequest && (item.status === 'Info review' || finalReminderWithoutInfo)) {
     documentRequest = markUnassessedMissing(documentRequest);
   }
-  const backSteps = status === 'Documents request' || status === 'Info review'
+  const backSteps = status === 'Documents request' || (status === 'Info review' && role === 'Analyst')
     ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay}]
     : undefined;
   return { ...item, role, status, edd, backSteps, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
@@ -316,10 +321,10 @@ export function createComplianceDocumentsCase(): ReviewCase {
   const request = sampleRequest(true);
   const updated = '2026-12-05T12:00:00Z';
   const documentRequest: DocumentRequest = {...request, assessments:{
-    'tax-documents':{status:'Provided', files:[reviewedFile('Tax documents')], updated},
+    'tax-documents':{status:'Accepted', files:[reviewedFile('Tax documents')], updated},
     'bank-statement':{status:'Missing', updated},
   }};
-  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Documents review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest };
+  return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Info review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest };
 }
 
 export function createCccCase(): ReviewCase {
@@ -332,7 +337,7 @@ export function casesForRole(items: ReviewCase[], role: ReviewRole): ReviewCase[
     if (role === 'Analyst') return !['Closed', 'Escalated', 'De-escalated', 'Transferred', 'Waiting for documents', 'Waiting for clarification'].includes(item.status);
     if (role === 'CCC') return item.status === 'CCC review';
     if (role === 'Manager') return item.status === 'Manager review';
-    if (role === 'Compliance officer') return item.status === 'Compliance officer review' || (['Documents request', 'Documents review'].includes(item.status) && item.edd === 3);
+    if (role === 'Compliance officer') return item.status === 'Compliance officer review' || (['Documents request', 'Info review'].includes(item.status) && item.edd === 3);
     return true;
   }).sort((left, right) => left.edd - right.edd);
 }
