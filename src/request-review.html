@@ -27,26 +27,28 @@
               {{ verdict }}<span class="chip-chevron" aria-hidden="true"></span>
             </button>
             <ng-template #verdictMenu>
-              <div cdkMenu class="document-status-menu">
+              <div cdkMenu class="document-status-menu verdict-menu">
                 @for (choice of verdictChoices; track choice) {
                   <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="verdict === choice" (cdkMenuItemTriggered)="setVerdict(row.doc.id, choice)">{{ choice }}</button>
                 }
-                <button type="button" class="edit-document" cdkMenuItem (cdkMenuItemTriggered)="edit(row.doc)">Open and edit</button>
+                <div class="document-menu-divider" role="separator"></div>
+                <button type="button" class="document-menu-action" cdkMenuItem (cdkMenuItemTriggered)="edit(row.doc)"><aura-icon-edit [size]="20" aria-hidden="true" />Open and edit</button>
+                <button type="button" class="document-menu-action delete-document" cdkMenuItem (cdkMenuItemTriggered)="changeReview.emit({documentId:row.doc.id, assessment:null})"><aura-icon-trash [size]="20" aria-hidden="true" />Delete</button>
               </div>
             </ng-template>
           } @else {
             <button class="doc-chip" type="button" [attr.aria-label]="'Upload ' + row.doc.name" (click)="edit(row.doc)"><img src="assets/upload-file.svg" width="16" height="16" alt="">Upload</button>
+            <button class="doc-chip availability" type="button" [attr.data-status]="row.availability" [cdkMenuTriggerFor]="availabilityMenu" [cdkMenuPosition]="positions" [attr.aria-label]="row.doc.name + ': ' + row.availability">
+              {{ row.availability }}<span class="chip-chevron" aria-hidden="true"></span>
+            </button>
+            <ng-template #availabilityMenu>
+              <div cdkMenu class="document-status-menu">
+                @for (choice of availabilityChoices; track choice) {
+                  <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="row.availability === choice" (cdkMenuItemTriggered)="setUnavailable(row.doc.id, choice)">{{ choice }}</button>
+                }
+              </div>
+            </ng-template>
           }
-          <button class="doc-chip availability" type="button" [attr.data-status]="row.availability" [cdkMenuTriggerFor]="availabilityMenu" [cdkMenuPosition]="positions" [attr.aria-label]="row.doc.name + ': ' + row.availability">
-            {{ row.availability }}<span class="chip-chevron" aria-hidden="true"></span>
-          </button>
-          <ng-template #availabilityMenu>
-            <div cdkMenu class="document-status-menu">
-              @for (choice of availabilityChoices; track choice) {
-                <button type="button" cdkMenuItemRadio [cdkMenuItemChecked]="row.availability === choice" (cdkMenuItemTriggered)="setUnavailable(row.doc.id, choice)">{{ choice }}</button>
-              }
-            </div>
-          </ng-template>
         </div>
       }
     </div>

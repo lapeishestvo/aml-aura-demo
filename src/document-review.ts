@@ -20,7 +20,7 @@ export interface DocumentRequest {
   // Present while the case has edits that have not passed a status transition.
   publishedAssessments?: Record<string, StoredAssessment>;
 }
-export interface ReviewChange { documentId: string; assessment: Assessment; }
+export interface ReviewChange { documentId: string; assessment: Assessment | null; }
 
 export function assessmentFiles(assessment?: Assessment): DocumentFile[] {
   if (!assessment) return [];
@@ -49,13 +49,18 @@ export function supportingDocumentGroups(current: DocumentRequest | undefined, p
 
 export function recordAssessment(request: DocumentRequest, {documentId, assessment}: ReviewChange): DocumentRequest {
   if (!request.documentTypes.includes(documentId)) return request;
-  if (assessment.status === 'Not required' || assessment.status === 'Missing') {
-    assessment = {status:assessment.status, updated:assessment.updated};
-  } else if (!assessmentFiles(assessment).length) {
-    return request;
+  const assessments = {...request.assessments};
+  if (assessment === null) {
+    if (!assessments[documentId]) return request;
+    delete assessments[documentId];
+  } else if (assessment.status === 'Not required' || assessment.status === 'Missing') {
+    assessments[documentId] = {status:assessment.status, updated:assessment.updated};
+  } else {
+    if (!assessmentFiles(assessment).length) return request;
+    assessments[documentId] = assessment;
   }
   return {...request, publishedAssessments:request.publishedAssessments ?? request.assessments ?? {},
-    assessments:{...request.assessments, [documentId]:assessment}};
+    assessments};
 }
 
 export function publishAssessments(request: DocumentRequest): DocumentRequest {

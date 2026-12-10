@@ -674,3 +674,24 @@ test('Document actions follow the case stage and switch to history when starting
   assert.equal(currentRequestMode(moveCaseBack(request)), 'upload');
   assert.equal(currentRequestMode(createComplianceDocumentsCase()), 'standard');
 });
+
+test('Deleting an upload resets only the selected row and keeps it available for re-upload', () => {
+  const { recordAssessment, requestedAssessment, assessmentFiles, publishAssessments, supportingDocumentGroups } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const initial = createCases()[1].documentRequest;
+  const [id, other] = initial.documentTypes;
+  const file = {id:'scan',name:'scan.pdf',blob:new Blob(['scan'])};
+  for (const status of ['Provided','Accepted','Flagged']) {
+    const upload = {status,files:[file],updated:'2026-12-10'};
+    const saved = recordAssessment(initial,{documentId:other,assessment:upload});
+    const published = publishAssessments(recordAssessment(saved,{documentId:id,assessment:upload}));
+    const removed = recordAssessment(published,{documentId:id,assessment:null});
+    assert.equal(requestedAssessment(removed,id), undefined);
+    assert.deepEqual(assessmentFiles(requestedAssessment(removed,id)), []);
+    assert.deepEqual(removed.documentTypes, initial.documentTypes);
+    assert.equal(requestedAssessment(removed,other), upload);
+    assert.equal(recordAssessment(removed,{documentId:id,assessment:null}), removed);
+    assert.deepEqual(supportingDocumentGroups(removed,[])[0].request.documentTypes, initial.documentTypes);
+    assert.deepEqual(supportingDocumentGroups(publishAssessments(removed),[])[0].request.documentTypes, [other]);
+    assert.equal(requestedAssessment(recordAssessment(removed,{documentId:id,assessment:upload}),id),upload);
+  }
+});

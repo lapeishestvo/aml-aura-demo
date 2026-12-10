@@ -343,7 +343,10 @@ button.doc-chip.availability { min-width: 120px; }
 .document-status-menu button { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; height: 40px; border-radius: 8px; text-align: left; font-size: 13px; cursor: pointer; }
 .document-status-menu button:is(:hover,:focus-visible,[aria-checked="true"]) { background: var(--color-bg-accent-tertiary); }
 .document-status-menu [aria-checked="true"]::after { content: '✓'; color: var(--color-tig-accent-primary); }
-.document-status-menu .edit-document { border-top: 1px solid var(--color-border-neutral-subtle,#d8dbe5); }
+.document-status-menu.verdict-menu { min-width: 196px; }
+.document-menu-divider { height: 1px; background: var(--color-border-neutral-subtle,#d8dbe5); }
+.document-status-menu .document-menu-action { justify-content: flex-start; gap: 8px; }
+.document-status-menu .delete-document { color: var(--color-tig-error-primary); }
 @container (max-width: 340px) {
   .editable-documents .review-row { flex-wrap: wrap; }
   .editable-documents .review-actions { width: 100%; justify-content: flex-end; }

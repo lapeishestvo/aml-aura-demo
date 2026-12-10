@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
+import { Edit, Trash } from '@aura-ng/icons/stroke';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
 import { documentTypes, type DocumentType } from './document-types';
 import { assessmentFiles, requestedAssessment, type UnprovidedStatus, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
@@ -9,7 +10,7 @@ import { DocumentEditor, type EditorData } from './document-editor';
 
 @Component({
   selector:'aml-request-review', standalone:true,
-  imports:[DatePipe, CdkMenuModule],
+  imports:[DatePipe, CdkMenuModule, Edit, Trash],
   templateUrl:'./request-review.html',
 })
 export class RequestReview {
