@@ -479,7 +479,8 @@ test('A subsequent document request retains the previous request and its reviewe
   const previous = {...item.documentRequest, assessments:{invoice:{status:'Provided', pages:[page], reason:'', updated:'2026-12-07'}}};
   const request = advanceCase(ready(confirmRelevance({...item, documentRequest:previous}), {decision:'edd2'}));
   const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
-  assert.equal(next.previousDocumentRequests[0], previous);
+  assert.equal(next.previousDocumentRequests[0], request.documentRequest);
+  assert.equal(next.previousDocumentRequests[0].assessments['contract-agreement'].status, 'Missing');
   assert.equal(next.previousDocumentRequests[0].assessments.invoice.pages[0], page);
   assert.deepEqual(next.documentRequest.documentTypes, ['invoice']);
   assert.equal(next.documentRequest.assessments, undefined);
@@ -736,8 +737,33 @@ test('Day 21 requires a recipient or, on EDD-1 only, a new EDD-2 request', () =>
       assert.equal(result.reminderDay,undefined);
       assert.equal(result.backSteps.at(-1).reminderDay,21);
       const sent = advanceCase(ready(result, {requestMode:'text'}));
-      assert.deepEqual(sent.previousDocumentRequests,[item.documentRequest]);
+      assert.deepEqual(sent.previousDocumentRequests,[result.documentRequest]);
+      for (const id of item.documentRequest.documentTypes) assert.equal(result.documentRequest.assessments[id].status,'Missing');
       assert.equal(refreshReminder(sent, Date.parse(sent.documentRequest.requestedAt) + 7 * 86400000).reminderDay,7);
     } else assert.equal(result,restart);
+  }
+});
+
+
+test('Only a successful EDD-1 or EDD-2 review fills empty document statuses', () => {
+  const { supportingDocumentGroups } = createRequire(import.meta.url)(join(output, 'document-review.js'));
+  const provided = {status:'Provided', files:[{id:'scan', name:'scan.pdf', blob:new Blob(['scan'])}], updated:'2026-12-01'};
+  for (const edd of [1, 2, 3]) {
+    const task = {...createCases()[1], edd};
+    const documentRequest = {...task.documentRequest, edd, assessments:{invoice:provided}};
+    const review = confirmRelevance({...task, documentRequest});
+    assert.equal(review.documentRequest, documentRequest);
+    const invalid = ready(review, {decision:'escalate'});
+    assert.equal(advanceCase(invalid), invalid);
+    const result = advanceCase(edd === 3 ? review : ready(review, {decision:'not-suspicious'}));
+    assert.equal(result.documentRequest.assessments.invoice, provided);
+    const missing = result.documentRequest.assessments['contract-agreement'];
+    if (edd === 3) assert.equal(missing, undefined);
+    else {
+      assert.equal(missing.status,'Missing');
+      assert.ok(Date.parse(missing.updated));
+      assert.deepEqual(supportingDocumentGroups(result.documentRequest, [])[0].request.documentTypes, documentRequest.documentTypes);
+    }
+    assert.equal(documentRequest.assessments['contract-agreement'], undefined);
   }
 });

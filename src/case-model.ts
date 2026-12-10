@@ -1,7 +1,7 @@
 import type { CaseTypology } from './case-typologies';
 import { documentTypes } from './document-types';
 
-import { publishAssessments, type DocumentRequest } from './document-review';
+import { markUnassessedMissing, publishAssessments, type DocumentRequest } from './document-review';
 
 export const reviewRoles = ['Analyst', 'Manager', 'Compliance officer', 'CCC'] as const;
 export type ReviewRole = typeof reviewRoles[number];
@@ -193,6 +193,10 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
+  const finalReminderWithoutInfo = isReminder(item) && item.reminderDay === 21 && form.documents === 'no-info';
+  if (documentRequest && (item.edd === 1 || item.edd === 2) && (item.status === 'Info review' || finalReminderWithoutInfo)) {
+    documentRequest = markUnassessedMissing(documentRequest);
+  }
   const backSteps = status === 'Documents request' || status === 'Info review'
     ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay}]
     : undefined;

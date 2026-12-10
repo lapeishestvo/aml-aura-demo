@@ -63,6 +63,16 @@ export function recordAssessment(request: DocumentRequest, {documentId, assessme
     assessments};
 }
 
+export function markUnassessedMissing(request: DocumentRequest): DocumentRequest {
+  if (request.mode === 'text' || request.requestText) return request;
+  const unassessed = request.documentTypes.filter(id => !request.assessments?.[id]);
+  if (!unassessed.length) return request;
+  const assessments = {...request.assessments};
+  const updated = new Date().toISOString();
+  for (const id of unassessed) assessments[id] = {status:'Missing', updated};
+  return {...request, assessments};
+}
+
 export function publishAssessments(request: DocumentRequest): DocumentRequest {
   if (!request.publishedAssessments) return request;
   const {publishedAssessments, ...published} = request;
