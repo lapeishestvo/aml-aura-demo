@@ -3,7 +3,7 @@ import type { CaseTypology } from './case-typologies';
 export interface DocumentPage { id: string; name: string; image: Blob; }
 export interface DocumentFile { id: string; name: string; blob: Blob; }
 export type Verdict = 'Accepted' | 'Flagged';
-export type UnprovidedStatus = 'Not required' | 'Missing';
+export type UnprovidedStatus = 'Not required' | 'Not received';
 export type Assessment =
   | { status: Verdict; files: DocumentFile[]; reason?: string; updated: string }
   | { status: Verdict; pages: DocumentPage[]; reason?: string; updated: string }
@@ -53,7 +53,7 @@ export function recordAssessment(request: DocumentRequest, {documentId, assessme
   if (assessment === null) {
     if (!assessments[documentId]) return request;
     delete assessments[documentId];
-  } else if (assessment.status === 'Not required' || assessment.status === 'Missing') {
+  } else if (assessment.status === 'Not required' || assessment.status === 'Not received') {
     assessments[documentId] = {status:assessment.status, updated:assessment.updated};
   } else {
     if ((assessment.status !== 'Accepted' && assessment.status !== 'Flagged') || !assessmentFiles(assessment).length) return request;

@@ -391,7 +391,7 @@ aura-form-field.field-invalid .aura-form-field-wrapper,
 button.doc-chip { cursor: pointer; min-width: 104px; }
 button.doc-chip.availability { min-width: 120px; }
 .doc-chip[data-status="Accepted"] { color: var(--color-tig-success-primary); background: var(--color-bg-success-tertiary,#e1fae9); border-color: var(--color-border-success-primary,#00bf40); }
-.doc-chip[data-status="Flagged"], .doc-chip[data-status="Missing"] { color: var(--color-tig-error-primary); background: var(--color-bg-error-tertiary,#ffeded); border-color: var(--color-border-error-secondary,#ffadad); }
+.doc-chip[data-status="Flagged"], .doc-chip[data-status="Not received"] { color: var(--color-tig-error-primary); background: var(--color-bg-error-tertiary,#ffeded); border-color: var(--color-border-error-secondary,#ffadad); }
 .doc-chip[data-status="Not required"] { color: var(--color-tig-accent-primary); background: var(--color-bg-accent-tertiary); border-color: var(--color-border-accent-secondary,#adbeff); }
 .chip-chevron { width: 7px; height: 7px; margin: -3px 2px 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .summary-status { height: 24px; font-weight: 400; }

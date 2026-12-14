@@ -49,10 +49,10 @@ export class RequestReview {
     if (!doc) return [];
     const assessment = requestedAssessment(this.request(), id);
     const status = assessment?.status;
-    const unavailable = status === 'Missing' || status === 'Not required';
+    const unavailable = status === 'Not received' || status === 'Not required';
     return [{doc, assessment, files:assessmentFiles(assessment), verdict:unavailable ? undefined : status, availability:unavailable ? status : 'Not provided'}];
   }));
-  readonly availabilityChoices = ['Not required', 'Missing'] as const;
+  readonly availabilityChoices = ['Not required', 'Not received'] as const;
   readonly verdictChoices = ['Accepted', 'Flagged'] as const;
   readonly positions: ConnectedPosition[] = [
     {originX:'end', originY:'bottom', overlayX:'end', overlayY:'top', offsetY:4},

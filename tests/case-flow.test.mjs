@@ -515,11 +515,11 @@ test('Legacy replacement is shown as Not required and does not restrict other do
 test('A subsequent document request retains the previous request and its reviewed pages in the case', () => {
   const item = createCases()[1];
   const page = {id:'p1', name:'invoice.png', image:new Blob(['scan'])};
-  const previous = {...item.documentRequest, assessments:{'contract-agreement':{status:'Missing',updated:'2026-12-07'},invoice:{status:'Accepted', pages:[page], reason:'', updated:'2026-12-07'}}};
+  const previous = {...item.documentRequest, assessments:{'contract-agreement':{status:'Not received',updated:'2026-12-07'},invoice:{status:'Accepted', pages:[page], reason:'', updated:'2026-12-07'}}};
   const request = advanceCase(ready(confirmRelevance({...item, documentRequest:previous}), {decision:'edd2'}));
   const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
   assert.equal(next.previousDocumentRequests[0], request.documentRequest);
-  assert.equal(next.previousDocumentRequests[0].assessments['contract-agreement'].status, 'Missing');
+  assert.equal(next.previousDocumentRequests[0].assessments['contract-agreement'].status, 'Not received');
   assert.equal(next.previousDocumentRequests[0].assessments.invoice.pages[0], page);
   assert.deepEqual(next.documentRequest.documentTypes, ['invoice']);
   assert.equal(next.documentRequest.assessments, undefined);
@@ -608,7 +608,7 @@ test('Changing availability clears the files and verdict, and saving an upload r
   const [documentId] = initial.documentTypes;
   const file = {id:'scan', name:'invoice.pdf', blob:new Blob(['scan'])};
   const updated = '2026-12-09';
-  for (const status of ['Missing', 'Not required']) {
+  for (const status of ['Not received', 'Not required']) {
     for (const verdict of ['Accepted', 'Flagged']) {
       const uploaded = {status:verdict, files:[file], updated};
       const submitted = recordAssessment(initial,{documentId, assessment:uploaded});
@@ -651,7 +651,7 @@ test('Moving back through nested EDD steps keeps the actual origin and document 
       assert.equal(back.edd, origin.edd);
       assert.equal(moveCaseBack(back).status, origin.status);
     }
-    const changedRequest = {...review.documentRequest, assessments:{invoice:{status:'Missing', updated:'2026-12-09'}}};
+    const changedRequest = {...review.documentRequest, assessments:{invoice:{status:'Not received', updated:'2026-12-09'}}};
     const back = moveCaseBack({...review, documentRequest:changedRequest});
     assert.equal(back.status, origin.status);
     assert.equal(back.documentRequest, changedRequest);
@@ -665,7 +665,7 @@ test('Supporting documents shows recorded document statuses, omitting pending ro
   const history = item.previousDocumentRequests;
   const groups = supportingDocumentGroups(item.documentRequest, history);
   assert.deepEqual(groups.map(g => [g.previousIndex, g.request.documentTypes]), [[0, ['invoice','cfdi','contract-agreement','business-correspondence']]]);
-  const current = recordAssessment(item.documentRequest, {documentId:'bank-statement',assessment:{status:'Missing',updated:'2026-12-09'}});
+  const current = recordAssessment(item.documentRequest, {documentId:'bank-statement',assessment:{status:'Not received',updated:'2026-12-09'}});
   assert.deepEqual(supportingDocumentGroups(current, [history[1],history[0]]).map(g => [g.previousIndex,g.request.documentTypes]), [[1,history[0].documentTypes]]);
   assert.deepEqual(supportingDocumentGroups(item.documentRequest, [history[1]]), []);
 });
@@ -711,11 +711,11 @@ test('An uploaded invoice appears in the company profile only after a successful
   const next = advanceCase(assess(blocked, 'contract-agreement', notRequired));
   assert.equal(next.status,'Documents request');
   assert.equal(profile(next)[0].request.assessments.invoice, invoice);
-  const revised = {...next, documentRequest:recordAssessment(next.documentRequest,{documentId:'invoice',assessment:{status:'Missing',updated:'2026-12-10'}})};
+  const revised = {...next, documentRequest:recordAssessment(next.documentRequest,{documentId:'invoice',assessment:{status:'Not received',updated:'2026-12-10'}})};
   assert.equal(profile(revised)[0].request.assessments.invoice, invoice);
   const sent = advanceCase(ready(revised,{requestedDocuments:['cfdi']}));
   assert.equal(profile(sent).length,1);
-  assert.equal(profile(sent)[0].request.assessments.invoice.status,'Missing');
+  assert.equal(profile(sent)[0].request.assessments.invoice.status,'Not received');
 });
 
 test('Document actions follow the case stage and switch to history when starting EDD-2', () => {
@@ -821,7 +821,7 @@ test('Info review requires an explicit status per current document for every ana
       let partial = draft;
       for (const id of ids) {
         assert.equal(advanceCase(partial), partial);
-        partial = assess(partial, id, {status:'Missing', updated:'2026-12-10'});
+        partial = assess(partial, id, {status:'Not received', updated:'2026-12-10'});
         delete errors['assessment-' + id];
         assert.deepEqual(reviewErrors(partial), errors);
       }
@@ -854,7 +854,7 @@ test('The sample compliance document review opens with analyst results in its ED
   assert.equal(request.edd, 3);
   assert.equal(request.assessments['tax-documents'].status,'Accepted');
   assert.ok(request.assessments['tax-documents'].files[0].blob.size);
-  assert.equal(request.assessments['bank-statement'].status,'Missing');
+  assert.equal(request.assessments['bank-statement'].status,'Not received');
 });
 
 test('Profile dates count completed months and keep the calendar date in any timezone', () => {

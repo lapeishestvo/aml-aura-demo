@@ -266,7 +266,7 @@ function sampleFirstRequest(requestedAt = '2026-11-25T12:00:00Z'): DocumentReque
       invoice:{status:'Accepted', files:[reviewedFile('Invoice')], updated},
       cfdi:{status:'Flagged', files:[reviewedFile('CFDI')], updated},
       'contract-agreement':{status:'Not required', updated},
-      'business-correspondence':{status:'Missing', updated},
+      'business-correspondence':{status:'Not received', updated},
     },
   };
 }
@@ -436,7 +436,7 @@ export function createComplianceDocumentsCase(): ReviewCase {
   const updated = '2026-12-05T12:00:00Z';
   const documentRequest: DocumentRequest = {...request, assessments:{
     'tax-documents':{status:'Accepted', files:[reviewedFile('Tax documents')], updated},
-    'bank-statement':{status:'Missing', updated},
+    'bank-statement':{status:'Not received', updated},
   }};
   return { id: 'AML-COMPLIANCE-002', role: 'Compliance officer', status: 'Info review', edd: 3, profile: createCases()[1].profile, form: emptyForm(), previousDocumentRequests:sampleEdd3History(), documentRequest };
 }
