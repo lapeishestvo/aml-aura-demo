@@ -150,7 +150,12 @@ class AmlApp {
     if (!current) return;
     const updated = {...current, form:{...current.form, ...patch}};
     this.cases.update(items => items.map(item => item.id === current.id ? updated : item));
-    const remaining = reviewErrors(updated);
+    this.refreshPanelErrors();
+  }
+  private refreshPanelErrors(): void {
+    const current = this.currentCase();
+    if (!current) return;
+    const remaining = reviewErrors(current);
     this.panelErrors.update(shown => Object.fromEntries(Object.entries(remaining).filter(([key]) => key in shown)));
   }
   updateReview(id: string, change: ReviewChange): void {
@@ -158,6 +163,7 @@ class AmlApp {
       if (item.id !== id || currentRequestMode(item) !== 'upload') return item;
       return item.documentRequest ? {...item, documentRequest:recordAssessment(item.documentRequest, change)} : item;
     }));
+    if (id === this.currentCase()?.id) this.refreshPanelErrors();
   }
   moveBack(): void {
     const id = this.selectedCaseId();
@@ -169,6 +175,11 @@ class AmlApp {
     if (!item) return;
     const errors = reviewErrors(item);
     this.panelErrors.set(errors);
+    if (Object.keys(errors).some(key => key.startsWith('assessment-'))) {
+      requestAnimationFrame(() => {
+        document.querySelector('.case-island .review-actions[aria-invalid="true"]')?.scrollIntoView({block:'nearest', inline:'nearest'});
+      });
+    }
     if (!Object.keys(errors).length) {
       this.cases.update(items => items.map(candidate => candidate.id === item.id ? advanceCase(candidate) : candidate));
       if (!this.visibleCases().some(candidate => candidate.id === this.selectedCaseId())) this.selectCase(this.visibleCases()[0]?.id ?? '');

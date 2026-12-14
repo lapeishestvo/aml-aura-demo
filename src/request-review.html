@@ -6,6 +6,7 @@
     <div class="case-info" role="note">Free-text request in CRM chat</div>
   }
   @for (row of rows(); track row.doc.id) {
+    @let error = errors()[`assessment-${row.doc.id}`];
     <div class="review-row">
       <img src="assets/6993-56381-imgContent.svg" width="32" height="32" alt="">
       <div class="review-summary">
@@ -14,7 +15,8 @@
           <div class="review-date">{{ row.assessment ? '' : 'Requested ' }}{{ (row.assessment?.updated || request().requestedAt) | date:'MMMM d':'':'en-US' }}</div>
         }
       </div>
-      <div class="review-actions">
+      <div class="review-actions" role="group" [attr.aria-label]="row.doc.name"
+        [attr.aria-invalid]="error ? true : null" [attr.aria-describedby]="error ? 'error-assessment-' + row.doc.id : null">
         @if (mode() === 'final' || mode() === 'history') {
           <span class="doc-chip" [attr.data-status]="row.assessment?.status">{{ row.assessment?.status || 'Not provided' }}</span>
         } @else if (mode() === 'summary') {
@@ -69,6 +71,9 @@
               [title]="row.files.length ? 'Download ' + row.files[0].name : 'No file to download'"
               (click)="download(row.files[0])"><aura-icon-download [size]="16" aria-hidden="true" /></button>
           }
+        }
+        @if (error) {
+          <p class="field-error" [id]="'error-assessment-' + row.doc.id" role="alert">{{ error }}</p>
         }
       </div>
     </div>

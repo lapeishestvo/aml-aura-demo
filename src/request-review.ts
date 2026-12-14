@@ -6,6 +6,7 @@ import { Download, Edit, Trash } from '@aura-ng/icons/stroke';
 import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraModalCardDirective, AuraModalComponents, AuraModalService, injectModalContext } from '@aura-ng/modal';
 import { AuraDrawerService, isDrawerResult } from '@aura-ng/drawer';
+import type { ReviewErrors } from './case-model';
 import { documentTypes, type DocumentType } from './document-types';
 import { assessmentFiles, requestedAssessment, type DocumentFile, type UnprovidedStatus, type Assessment, type DocumentRequest, type ReviewChange } from './document-review';
 import { DocumentEditor, type EditorData } from './document-editor';
@@ -34,6 +35,7 @@ class ConfirmDocumentDeletion {
 })
 export class RequestReview {
   readonly request = input.required<DocumentRequest>();
+  readonly errors = input<ReviewErrors>({});
   readonly compactDates = input(false);
   readonly editingRequest = input<DocumentRequest>();
   readonly mode = input.required<'summary' | 'history' | 'upload' | 'final'>();

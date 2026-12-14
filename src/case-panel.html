@@ -80,7 +80,7 @@
             } @else {
               <h3 class="decision-title">{{ taskReview() || infoReview() || item().edd > 1 ? 'EDD-' + item().edd + ' request' : 'Request' }}</h3>
             }
-            <aml-request-review [request]="request" [mode]="requestMode()" [compactDates]="reminder()" (changeReview)="reviewChange.emit($event)" />
+            <aml-request-review [request]="request" [mode]="requestMode()" [errors]="errors()" [compactDates]="reminder()" (changeReview)="reviewChange.emit($event)" />
           }
         }
         <h3 class="decision-title">Decision</h3>
