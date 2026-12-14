@@ -76,7 +76,15 @@
           }
         </div>
         <h3 class="decision-title">Comment</h3>
-        <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
+        <div class="decision-fields">
+          <aura-form-field size="m" surface="primary" class="followup-field request-followup" [class.field-invalid]="errors().followUp">
+            <textarea auraInput placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3"
+              [attr.aria-required]="item().form.requestMode === 'text' || null"
+              [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-followUp' : null"
+              [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea>
+          </aura-form-field>
+          @if (errors().followUp; as message) { <p class="field-error" id="error-followUp" role="alert">{{ message }}</p> }
+        </div>
       } @else {
         @if (taskReview() || infoReview()) {
           @if (item().documentRequest; as request) {

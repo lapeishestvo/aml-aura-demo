@@ -111,7 +111,10 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
   }
   const errors: ReviewErrors = {};
   if (status === 'Documents request') {
-    if (form.requestMode === 'text') return errors;
+    if (form.requestMode === 'text') {
+      if (!form.followUp.trim()) errors.followUp = required;
+      return errors;
+    }
     const seen = new Set<string>();
     if (!form.requestedDocuments.length) errors['document-0'] = required;
     form.requestedDocuments.forEach((id, index) => {
