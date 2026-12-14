@@ -1,11 +1,20 @@
 <div class="crm-shell">
   <aml-global-sidebar [role]="role()" (roleChange)="selectRole($event)" />
-  @if (currentCase(); as selectedCase) {
-  <nav class="case-switcher" aria-label="Cases">
-    @for (item of visibleCases(); track item.id) {
+  @if (completionQueue() || currentCase()) {
+  <nav class="case-switcher" aria-label="Cases" [attr.inert]="completionQueue() ? '' : null">
+    @for (item of completionQueue() ?? visibleCases(); track item.id) {
       <button type="button" class="case-card" [class.current]="selectedCaseId() === item.id" [attr.aria-current]="selectedCaseId() === item.id ? 'true' : null" (click)="selectCase(item.id)"><span class="case-card-title">{{ item.profile.company }}</span><span class="case-card-status">@if (isComplianceInfoReview(item)) { Info Review - EDD-3 } @else { {{ item.status }}@if (item.edd) { · EDD-{{ item.edd }} } }@if (item.status === 'Task review' && item.reminderDay) { · Reminder {{ item.reminderDay / 7 }}/3 }@else if (item.source) { · {{ item.source }} }</span></button>
     }
   </nav>
+  }
+  @if (completionQueue()) {
+    <main class="case-empty task-completed" role="status" [style.--completion-time]="completionDuration + 'ms'">
+      <div class="case-empty-content">
+        <img src="assets/task-completed.png" width="96" height="96" alt="">
+        <p class="case-empty-heading">Task completed!</p>
+      </div>
+    </main>
+  } @else if (currentCase(); as selectedCase) {
 <main class="screen" aria-label="AML case review" data-node-id="7160:35642">
   <div class="layout">
     <section class="client-island" [class.short-page]="active() !== 'company-profile'" aria-label="Company profile">

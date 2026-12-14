@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
 import { GlobalSidebar } from './global-sidebar';
-import { currentRequestMode, isComplianceInfoReview, createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
+import { currentRequestMode, isComplianceInfoReview, createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewCase, type ReviewErrors, type ReviewRole, type Person, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -97,6 +97,9 @@ class AmlApp {
   readonly now = signal(Date.now());
   readonly cases = signal([...createCases(), ...createCustomerCareCases(), ...createReminderCases(this.now()), createManagerCase(), createComplianceCase(), createComplianceDocumentsCase(), createCccCase()]);
   readonly visibleCases = computed(() => casesForRole(this.cases(), this.role()));
+  readonly completionQueue = signal<ReviewCase[] | null>(null);
+  readonly completionDuration = 1500;
+  private completionTimer?: number;
   readonly selectedCaseId = signal('AML-2026-001');
   readonly currentCase = computed(() => this.visibleCases().find(item => item.id === this.selectedCaseId()) ?? this.visibleCases()[0]);
   readonly profile = computed(() => this.currentCase()?.profile);
@@ -118,6 +121,7 @@ class AmlApp {
     window.addEventListener('focus', refresh);
     inject(DestroyRef).onDestroy(() => {
       window.clearInterval(timer);
+      window.clearTimeout(this.completionTimer);
       window.removeEventListener('focus', refresh);
     });
   }
@@ -140,6 +144,8 @@ class AmlApp {
   });
   readonly addressLabels = ['Primary', 'Legal', 'Inegi'];
   selectRole(role: ReviewRole): void {
+    window.clearTimeout(this.completionTimer);
+    this.completionQueue.set(null);
     this.role.set(role);
     this.selectCase(this.visibleCases()[0]?.id ?? '');
     this.active.set('case');
@@ -171,6 +177,7 @@ class AmlApp {
     this.panelErrors.set({});
   }
   submitCase(): void {
+    if (this.completionQueue()) return;
     const item = this.currentCase();
     if (!item) return;
     const errors = reviewErrors(item);
@@ -181,8 +188,17 @@ class AmlApp {
       });
     }
     if (!Object.keys(errors).length) {
+      const queue = this.visibleCases();
       this.cases.update(items => items.map(candidate => candidate.id === item.id ? advanceCase(candidate) : candidate));
-      if (!this.visibleCases().some(candidate => candidate.id === this.selectedCaseId())) this.selectCase(this.visibleCases()[0]?.id ?? '');
+      if (!this.visibleCases().some(candidate => candidate.id === item.id)) {
+        // Keep the completed task highlighted until the next case is shown.
+        this.completionQueue.set(queue);
+        window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+        this.completionTimer = window.setTimeout(() => {
+          this.selectCase(this.visibleCases()[0]?.id ?? '');
+          this.completionQueue.set(null);
+        }, this.completionDuration);
+      }
     }
   }
   select(event: MouseEvent, id: string): void { event.preventDefault(); this.active.set(id); }
