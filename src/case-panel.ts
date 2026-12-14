@@ -2,7 +2,7 @@ import { Component, computed, effect, input, output, untracked, viewChild, type 
 import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
-import { ChevronDown, FlipBackward } from '@aura-ng/icons/stroke';
+import { ChevronDown, CornerDownRight, FlipBackward } from '@aura-ng/icons/stroke';
 import { FormsModule } from '@angular/forms';
 import { AuraCellComponents } from '@aura-ng/cell';
 import { AuraButtonComponent } from '@aura-ng/button';
@@ -22,7 +22,7 @@ import { isComplianceInfoReview, requestAgeDays, isReminder, reminderEscalation,
 
 @Component({
   selector: 'aml-case-panel', standalone: true,
-  imports: [DatePipe, CdkMenuModule, ChevronDown, FlipBackward, FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
+  imports: [DatePipe, CdkMenuModule, ChevronDown, CornerDownRight, FlipBackward, FormsModule, AuraCellComponents, AuraButtonComponent, AuraRadioButtonDirective, AuraFormFieldComponents, AuraInputComponents, AuraSelectComponents, AuraListboxComponents, AuraDropdownComponents, AuraActiveZoneDirective, DocumentSelector, RequestReview],
   templateUrl: './case-panel.html',
 })
 export class CasePanel {

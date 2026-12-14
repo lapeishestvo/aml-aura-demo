@@ -13,9 +13,6 @@
     }
   </div>
   <p>Ekaterina Tarasova</p>
-  @if (item().source; as source) {
-    <p>The task transferred from {{ source }}</p>
-  }
 </header>
 <section class="case-content action-content" aria-label="Case actions">
   @if (finished() || waiting()) {
@@ -25,6 +22,14 @@
     </div>
   } @else {
     <form (ngSubmit)="submitted.emit()" novalidate>
+      @if (taskReview() && item().source; as source) {
+        <div class="transfer-source">
+          <div class="case-info" role="note">
+            <aura-icon-corner-down-right [size]="20" aria-hidden="true" />
+            <span>The task transferred from {{ source }}</span>
+          </div>
+        </div>
+      }
       @for (previous of previousRequests(); track $index) {
         <h3 class="decision-title">EDD-{{ previous.edd ?? 1 }} request</h3>
         <aml-request-review [request]="previous" mode="history" [compactDates]="reminder()" />

@@ -186,11 +186,11 @@ aml-document-selector { display: block; flex: 1; min-width: 0; }
 .add-request-document[auraButton] > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .add-request-document img { flex: none; }
 .remove-request-document[auraButton] { flex: none; width: 48px; min-width: 48px; height: 48px; padding: 14px; }
-.document-select-popover { border: 1px solid var(--color-border-neutral-subtle); border-radius: var(--radius-lg, 20px); box-shadow: 0 3px 27px rgba(32,47,78,.09); overflow: hidden; }
-.document-options[auraListbox] { max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-bg-neutral-tertiary) transparent; }
+.document-select-popover { width: min(600px, calc(100vw - 16px)); border: 1px solid var(--color-border-neutral-subtle); border-radius: var(--radius-lg, 20px); box-shadow: 0 3px 27px rgba(32,47,78,.09); overflow: hidden; }
+.document-options[auraListbox] { gap: 0; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-bg-neutral-tertiary) transparent; }
 .document-option-group[auraOptGroup] { padding: 0; }
 .document-option-group::before { padding: 16px 16px 4px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-tig-neutral-tertiary); }
-.document-option-group > ul { display: flex; flex-direction: column; gap: 4px; }
+.document-option-group > ul { display: flex; flex-direction: column; gap: 0; }
 .document-option[auraOption] { padding: 8px 16px; min-height: 48px; height: auto; align-items: flex-start; border-radius: var(--radius-sm, 12px); }
 .document-option > div:empty { display: none; }
 .document-option-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
@@ -204,7 +204,9 @@ aml-document-selector { display: block; flex: 1; min-width: 0; }
 .outcome-followup { white-space: pre-wrap; }
 
 .case-info { display: flex; align-items: center; gap: 8px; padding: 16px; border-radius: 12px; background: var(--color-bg-accent-tertiary); font-size: 15px; line-height: 20px; }
-.document-chat-info { align-items: flex-start; padding-right: 40px; }
+.transfer-source { padding: 20px 20px 0; }
+.transfer-source aura-icon-corner-down-right { flex: none; color: var(--color-tig-accent-primary); }
+.transfer-source .case-info, .document-chat-info { align-items: flex-start; padding-right: 40px; }
 .document-chat-info .text-link { display: flex; margin-top: 12px; font-size: 13px; line-height: 16px; }
 .case-info-icon { flex: none; width: 20px; height: 20px; background: var(--color-tig-accent-primary, #2663ff); mask: url('../public/assets/7160-35977-imgStrokeInfoCircle.svg') center / 20px 20px no-repeat; }
 

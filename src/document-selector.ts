@@ -15,7 +15,7 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
 @Component({
   selector: 'aml-document-selector', standalone: true,
   imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents, AuraBadgeDirective],
-  providers: [provideDropdownOptions({classes:'document-select-popover', maxHeight:400, offset:8})],
+  providers: [provideDropdownOptions({classes:'document-select-popover', limitWidth:'auto', align:'end', maxHeight:400, offset:8})],
   template: `
     <aura-form-field [class.field-invalid]="fieldError()" size="m" surface="primary" labelBehavior="float" class="document-select-field">
       <aura-label>{{ flag() ? 'Flag' : 'Document' }}</aura-label>
