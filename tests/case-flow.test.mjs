@@ -8,7 +8,8 @@ import { createRequire } from 'node:module';
 const output = mkdtempSync(join(tmpdir(), 'aml-case-flow-'));
 execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',output,'--target','ES2022','--module','commonjs','--skipLibCheck']);
 const { createReminderCases, refreshReminder, createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError, reviewErrors } = createRequire(import.meta.url)(join(output, 'case-model.js'));
-const { documentTypes, filterDocumentTypes } = createRequire(import.meta.url)(join(output, 'document-types.js'));
+const { documentTypes, filterDocumentTypes, groupDocumentOptions } = createRequire(import.meta.url)(join(output, 'document-types.js'));
+const { caseTypologies, suggestedDocuments } = createRequire(import.meta.url)(join(output, 'case-typologies.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
 
@@ -523,8 +524,22 @@ test('A subsequent document request retains the previous request and its reviewe
   assert.equal(next.documentRequest.assessments, undefined);
 });
 
+test('document picker puts matching options first without duplicating or restoring filtered documents', () => {
+  for (const typology of caseTypologies) {
+    const ids = new Set(suggestedDocuments(typology));
+    for (const docs of [filterDocumentTypes(''), filterDocumentTypes('invoice'), filterDocumentTypes('', ['cfdi']), []]) {
+      const groups = groupDocumentOptions(docs, ids);
+      const matches = docs.filter(doc => ids.has(doc.id));
+      if (matches.length) assert.deepEqual(groups.shift(), {name: 'Recommended', documents: matches});
+      assert.ok(groups.every(group => group.documents.length && group.documents.every(doc => doc.group === group.name)));
+      assert.deepEqual(groups.flatMap(group => group.documents), docs.filter(doc => !ids.has(doc.id)));
+    }
+  }
+  const docs = filterDocumentTypes('');
+  assert.deepEqual(groupDocumentOptions(docs, new Set()).flatMap(group => group.documents), docs);
+});
+
 test('PYME typologies resolve to editable unique catalog documents', () => {
-  const { caseTypologies, suggestedDocuments } = createRequire(import.meta.url)(join(output, 'case-typologies.js'));
   const ids = new Set(filterDocumentTypes('').map(doc => doc.id));
   assert.equal(caseTypologies.length, 18);
   for (const typology of caseTypologies) {

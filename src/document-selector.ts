@@ -6,7 +6,7 @@ import { AuraListboxComponents } from '@aura-ng/listbox';
 import { provideDropdownOptions } from '@aura-ng/dropdown';
 import { AuraBadgeDirective } from '@aura-ng/badge';
 import { suggestedDocuments, type CaseTypology } from './case-typologies';
-import { pymeDocumentTypes, filterDocumentTypes } from './document-types';
+import { pymeDocumentTypes, filterDocumentTypes, groupDocumentOptions } from './document-types';
 import { flagReasons } from './flag-reasons';
 
 interface SelectOption { id: string; name: string; description: string; group: string; }
@@ -15,7 +15,10 @@ const flags = flagReasons.map(reason => ({...reason, id:reason.name}));
 @Component({
   selector: 'aml-document-selector', standalone: true,
   imports: [FormsModule, AuraFormFieldComponents, AuraSelectComponents, AuraListboxComponents, AuraBadgeDirective],
-  providers: [provideDropdownOptions({classes:'document-select-popover', limitWidth:'auto', align:'end', maxHeight:400, offset:8})],
+  providers: [provideDropdownOptions({
+    classes: 'document-select-popover', limitWidth: 'auto', align: 'end',
+    direction: 'auto', maxHeight: Infinity, offset: 8,
+  })],
   template: `
     <aura-form-field [class.field-invalid]="fieldError()" size="m" surface="primary" labelBehavior="float" class="document-select-field">
       <aura-label>{{ flag() ? 'Flag' : 'Document' }}</aura-label>
@@ -69,7 +72,7 @@ export class DocumentSelector {
   readonly groups = computed(() => {
     const words = this.query().toLowerCase().trim().split(/\s+/);
     const documents = this.flag() ? flags.filter(f => words.every(w => (f.group + ' ' + f.name + ' ' + f.description).toLowerCase().includes(w))) : filterDocumentTypes(this.query(), this.excluded());
-    return [...new Set(documents.map(doc => doc.group))].map(name => ({name, documents:documents.filter(doc => doc.group === name)}));
+    return groupDocumentOptions<SelectOption>(documents, this.recommendedIds());
   });
   readonly compareDocuments = (a: SelectOption | null, b: SelectOption | null) => a?.id === b?.id;
   readonly displayDocument = (doc: SelectOption) => doc.name;

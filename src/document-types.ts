@@ -59,3 +59,22 @@ export function filterDocumentTypes(query: string, excluded: readonly string[] =
   const words = normalize(query).split(/\s+/).filter(Boolean);
   return pymeDocumentTypes.filter(doc => !excluded.includes(doc.id) && words.every(word => normalize(doc.name + ' ' + doc.spanish + ' ' + doc.description).includes(word)));
 }
+
+export function groupDocumentOptions<T extends {id: string; group: string}>(
+  documents: readonly T[], recommendedIds: ReadonlySet<string>,
+) {
+  const recommended: T[] = [];
+  const groups = new Map<string, T[]>();
+  for (const doc of documents) {
+    if (recommendedIds.has(doc.id)) {
+      recommended.push(doc);
+      continue;
+    }
+    const group = groups.get(doc.group);
+    if (group) group.push(doc);
+    else groups.set(doc.group, [doc]);
+  }
+  const result = Array.from(groups, ([name, documents]) => ({name, documents}));
+  if (recommended.length) result.unshift({name: 'Recommended', documents: recommended});
+  return result;
+}
