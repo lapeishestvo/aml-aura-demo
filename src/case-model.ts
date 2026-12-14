@@ -1,3 +1,4 @@
+import type { Activity, CheckStatus, ClientStatus } from './profile-data';
 import type { CaseTypology } from './case-typologies';
 import { pymeDocumentTypes } from './document-types';
 
@@ -11,7 +12,36 @@ export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
 export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'edd2' | 'escalate'; documents: '' | 'relevant' | 'irrelevant' | 'no-info'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
-export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
+export interface ClientProfile {
+  company: string;
+  companyId: string;
+  risk: 'Medium' | 'High' | 'Low';
+  supportingDocuments: string[];
+  accounts: Account[];
+  apartado: Account[];
+  details?: {
+    legalName: string;
+    legalForm?: string;
+    status: ClientStatus;
+    check?: CheckStatus;
+    activities?: Activity[];
+    rfc?: string;
+    registration?: string;
+    city?: string;
+    address?: string;
+    verified?: boolean;
+    representativeAddress?: string;
+    incorporated?: string;
+    employees?: string;
+    registered?: string;
+    website?: string;
+    phone?: string;
+    email?: string;
+    shareholders?: Person[];
+    ubo?: Person[];
+    representatives?: Person[];
+  };
+}
 type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay' | 'source'>;
 export type ReminderDay = 7 | 14 | 21;
 export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: Exclude<TransferTarget, ''>; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
@@ -245,57 +275,127 @@ function sampleEdd3History(): DocumentRequest[] {
 }
 const person = (name: string, description: string, shares?: string, match = false): Person => ({ name, description, shares, match });
 const account = (prefix: string, name: string, status: Account['status'], amount: string, reason?: string, overdraft?: string): Account => ({ id: prefix, name, status, amount, opened: '20 Oct 2025', reason, overdraft });
+const corporation = 'Sociedad Anónima de Capital Variable';
+const mexicoCityAddress = 'Av. Insurgentes Sur 1647, San José Insurgentes, CDMX, C.P. 03900';
+
 export function createCases(): ReviewCase[] {
   const alejandro = person('Alejandro García Mendoza', 'Mexico, Male, 14 May 1978');
   const maria = person('María Fernanda López Ruiz', 'Mexico, Female, 22 Sep 1982');
   const profiles: ClientProfile[] = [
-    { company: 'Monteverde Suministros', legalName: 'Comercializadora Monteverde, S.A. de C.V.', companyId: '78767654678927', rfc: 'MVE160318KX7', registration: '123456', city: 'Ciudad de México, Mexico', address: 'Av. Insurgentes Sur 1647, San José Insurgentes, CDMX, C.P. 03900', activity: 'Wholesale of office supplies and equipment', incorporated: '18 Mar 2016', employees: '48', registered: '10 Jul 2024', website: 'www.monteverde-suministros.example', phone: '+52 55 5550 1847', email: 'contacto@monteverde-suministros.example', risk: 'Medium', shareholders: [{ ...alejandro, shares: '45%, 4,500 shares' }, { ...maria, shares: '55%, 5,500 shares' }], ubo: [alejandro, { ...maria, match: true }, person('Carlos Alberto Herrera Sánchez','Mexico, Male, 08 Nov 1975'),person('Lucía Isabel Torres Vega','Mexico, Female, 03 Feb 1980')], representatives: [alejandro,person('Patricia Elena Ramírez Castro','Mexico, Female, 17 Jul 1986')], supportingDocuments: [], accounts: [account('mv-01','Cuenta Empresa','Active','$3,000,000',undefined,'$3,000'),account('mv-02','Cuenta Empresa 2','Active','$3,000,000'),account('mv-03','Cuenta Empresa 4','Pending closure','$3,000,000','AML suspected'),account('mv-04','Cuenta Empresa 4','Closed','$3,000,000','Compliance check failed'), ...[5,6,7,8].map(n=>account('mv-0'+n,'Cuenta Empresa '+n,'Closed','$3,000,000'))], apartado: [account('mv-09','Apartado','Active','$3,000,000')] },
-    { company: 'Corazón del Sur', legalName: 'Alimentos Corazón del Sur, S.A. de C.V.', companyId: '60839217451620', rfc: 'ACS190612QF2', registration: '286519', city: 'Oaxaca de Juárez, Mexico', address: 'Av. Universidad 120, Centro, Oaxaca de Juárez, Oax., C.P. 68000', activity: 'Food production and wholesale distribution', incorporated: '12 Jun 2019', employees: '126', registered: '04 Feb 2025', website: 'www.corazon-del-sur.example', phone: '+52 951 555 0284', email: 'administracion@corazon-del-sur.example', risk: 'High', shareholders: [person('Sofía Hernández Cruz','Mexico, Female, 21 Aug 1985','60%, 6,000 shares'),person('Diego Morales Castillo','Mexico, Male, 09 Dec 1981','40%, 4,000 shares')], ubo: [person('Sofía Hernández Cruz','Mexico, Female, 21 Aug 1985',undefined,true),person('Diego Morales Castillo','Mexico, Male, 09 Dec 1981')], representatives: [person('Valeria Pérez Santos','Mexico, Female, 16 Apr 1988')], supportingDocuments: ['Bank statement — September 2026','Invoice — September 2026','Source of funds declaration'], accounts: [account('cs-01','Cuenta Operativa','Active','$845,200'),account('cs-02','Cuenta Proveedores','Active','$219,450'),account('cs-03','Cuenta Nómina','Closed','$0','Closed at client request')], apartado: [account('cs-04','Reserva fiscal','Active','$120,000')] },
+    {
+      company: 'Monteverde Suministros', companyId: '78767654678927', risk: 'Medium',
+      details: {
+        legalName: 'Comercializadora Monteverde, S.A. de C.V.', legalForm: corporation,
+        status: 'Active', check: 'No match', rfc: 'ABC240315KX7', registration: '123456',
+        city: 'Ciudad de México, Mexico', address: mexicoCityAddress, verified: true,
+        representativeAddress: mexicoCityAddress,
+        activities: [
+          {code: '4651', share: 70, name: 'Retail sale of perfume and jewelry', primary: true},
+          {code: '4652', share: 30, name: 'Retail sale of recreational goods'},
+        ],
+        incorporated: '2016-03-18', employees: '48', registered: '2024-07-10',
+        website: 'www.monteverde-suministros.example', phone: '+52 55 5550 1847', email: 'contacto@monteverde-suministros.example',
+        shareholders: [{ ...alejandro, shares: '45%, 4,500 shares' }, { ...maria, shares: '55%, 5,500 shares' }],
+        ubo: [alejandro, { ...maria, match: true }, person('Carlos Alberto Herrera Sánchez','Mexico, Male, 08 Nov 1975'),person('Lucía Isabel Torres Vega','Mexico, Female, 03 Feb 1980')],
+        representatives: [alejandro,person('Patricia Elena Ramírez Castro','Mexico, Female, 17 Jul 1986')],
+      },
+      supportingDocuments: [],
+      accounts: [account('mv-01','Cuenta Empresa','Active','$3,000,000',undefined,'$3,000'),account('mv-02','Cuenta Empresa 2','Active','$3,000,000'),account('mv-03','Cuenta Empresa 4','Pending closure','$3,000,000','AML suspected'),account('mv-04','Cuenta Empresa 4','Closed','$3,000,000','Compliance check failed'), ...[5,6,7,8].map(n=>account('mv-0'+n,'Cuenta Empresa '+n,'Closed','$3,000,000'))],
+      apartado: [account('mv-09','Apartado','Active','$3,000,000')],
+    },
+    {
+      company: 'Corazón del Sur', companyId: '60839217451620', risk: 'High',
+      details: {
+        legalName: 'Alimentos Corazón del Sur, S.A. de C.V.', legalForm: corporation,
+        status: 'Active (KYC requires update)', check: 'Match', rfc: 'ACS190612QF2', registration: '286519',
+        city: 'Oaxaca de Juárez, Mexico', address: 'Av. Universidad 120, Centro, Oaxaca de Juárez, Oax., C.P. 68000', verified: true,
+        representativeAddress: 'Av. Universidad 120, Centro, Oaxaca de Juárez, Oax., C.P. 68000',
+        activities: [{code: '4311', share: 100, name: 'Food production and wholesale distribution', primary: true}],
+        incorporated: '2019-06-12', employees: '126', registered: '2025-02-04',
+        website: 'www.corazon-del-sur.example', phone: '+52 951 555 0284', email: 'administracion@corazon-del-sur.example',
+        shareholders: [person('Sofía Hernández Cruz','Mexico, Female, 21 Aug 1985','60%, 6,000 shares'),person('Diego Morales Castillo','Mexico, Male, 09 Dec 1981','40%, 4,000 shares')],
+        ubo: [person('Sofía Hernández Cruz','Mexico, Female, 21 Aug 1985',undefined,true),person('Diego Morales Castillo','Mexico, Male, 09 Dec 1981')],
+        representatives: [person('Valeria Pérez Santos','Mexico, Female, 16 Apr 1988')],
+      },
+      supportingDocuments: ['Bank statement — September 2026','Invoice — September 2026','Source of funds declaration'],
+      accounts: [account('cs-01','Cuenta Operativa','Active','$845,200'),account('cs-02','Cuenta Proveedores','Active','$219,450'),account('cs-03','Cuenta Nómina','Closed','$0','Closed at client request')],
+      apartado: [account('cs-04','Reserva fiscal','Active','$120,000')],
+    },
+    {
+      company: 'Horizonte Logística', companyId: '90471826350982', risk: 'High',
+      details: {
+        legalName: 'Transportes Horizonte Logística, S. de R.L. de C.V.', legalForm: 'Sociedad de Responsabilidad Limitada de Capital Variable',
+        status: 'Blocked', check: 'Pending', rfc: 'THL220905NX3', registration: '491872',
+        city: 'Monterrey, Mexico', address: 'Av. Miguel Alemán 520, Parque Industrial, Monterrey, N.L., C.P. 64530', verified: true,
+        representativeAddress: 'Av. Miguel Alemán 520, Parque Industrial, Monterrey, N.L., C.P. 64530',
+        activities: [{code: '4841', share: 100, name: 'Road freight transport and logistics', primary: true}],
+        incorporated: '2022-09-05', employees: '32', registered: '2025-05-18',
+        website: 'www.horizonte-logistica.example', phone: '+52 81 5555 3160', email: 'finanzas@horizonte-logistica.example',
+        shareholders: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979','70%, 7,000 shares'),person('Ana Lucía Ramos Vega','Mexico, Female, 11 Nov 1986','30%, 3,000 shares')],
+        ubo: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979',undefined,true),person('Ana Lucía Ramos Vega','Mexico, Female, 11 Nov 1986')],
+        representatives: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979')],
+      },
+      supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — September 2026'],
+      accounts: [account('hl-01','Cuenta Transporte','Active','$1,720,850'),account('hl-02','Cuenta Combustible','Pending closure','$35,600','Compliance review')],
+      apartado: [account('hl-03','Reserva operativa','Active','$65,000')],
+    },
   ];
-  profiles.push({
-    company: 'Horizonte Logística', legalName: 'Transportes Horizonte Logística, S. de R.L. de C.V.',
-    companyId: '90471826350982', rfc: 'THL220905NX3', registration: '491872',
-    city: 'Monterrey, Mexico', address: 'Av. Miguel Alemán 520, Parque Industrial, Monterrey, N.L., C.P. 64530',
-    activity: 'Road freight transport and logistics', incorporated: '05 Sep 2022', employees: '32', registered: '18 May 2025',
-    website: 'www.horizonte-logistica.example', phone: '+52 81 5555 3160', email: 'finanzas@horizonte-logistica.example', risk: 'High',
-    shareholders: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979','70%, 7,000 shares'),person('Ana Lucía Ramos Vega','Mexico, Female, 11 Nov 1986','30%, 3,000 shares')],
-    ubo: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979',undefined,true),person('Ana Lucía Ramos Vega','Mexico, Female, 11 Nov 1986')],
-    representatives: [person('Ricardo Torres Medina','Mexico, Male, 03 Feb 1979')],
-    supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — September 2026'],
-    accounts: [account('hl-01','Cuenta Transporte','Active','$1,720,850'),account('hl-02','Cuenta Combustible','Pending closure','$35,600','Compliance review')],
-    apartado: [account('hl-03','Reserva operativa','Active','$65,000')],
-  });
   const statuses: CaseStatus[] = ['Initial review','Task review','Task review'];
   return profiles.map((profile,index)=>({ id:'AML-2026-00'+(index+1), role:'Analyst', status:statuses[index], edd:index===0?0:index===2?3:1, profile, form:emptyForm(), previousDocumentRequests:index === 2 ? sampleEdd3History() : undefined, documentRequest:index ? sampleRequest(index === 2) : undefined }));
 }
 
 export function createCustomerCareCases(): ReviewCase[] {
-  const base = createCases();
   const pacifico: ClientProfile = {
-    ...base[0].profile, company: 'Pacífico Tecnología', legalName: 'Soluciones Pacífico Tecnología, S.A. de C.V.', companyId: '78261940583172', rfc: 'SPT200817KA4', registration: '382741',
-    activity: 'Wholesale of computer equipment and business technology services', incorporated: '17 Aug 2020', employees: '64', registered: '14 Feb 2025',
-    website: 'www.pacifico-tecnologia.example', phone: '+52 55 5550 7291', email: 'finanzas@pacifico-tecnologia.example',
-    shareholders: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984','60%, 6,000 shares'),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980','40%, 4,000 shares')],
-    ubo: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984',undefined,true),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980')],
-    representatives: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984')],
+    company: 'Pacífico Tecnología', companyId: '78261940583172', risk: 'Medium',
+    details: {
+      legalName: 'Soluciones Pacífico Tecnología, S.A. de C.V.', legalForm: corporation,
+      status: 'Onboarding', check: 'Failed', rfc: 'SPT200817KA4', registration: '382741',
+      city: 'Ciudad de México, Mexico', address: 'Av. de los Insurgentes Sur 1647, Torre B, Piso 12, Oficina 1204, Col. San José Insurgentes, Alcaldía Benito Juárez, Ciudad de México, CDMX, C.P. 03900, México', verified: true,
+      representativeAddress: mexicoCityAddress,
+      activities: [
+        {code: '4354', share: 70, name: 'Wholesale of agricultural, forestry and fishing machinery and equipment', primary: true},
+        {code: '4351', share: 30, name: 'Wholesale of office furniture and computer equipment, and other general-purpose machinery and equipment'},
+      ],
+      incorporated: '2020-08-17', employees: '64', registered: '2025-02-14',
+      website: 'www.pacifico-tecnologia.example', phone: '+52 55 5550 7291', email: 'finanzas@pacifico-tecnologia.example',
+      shareholders: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984','60%, 6,000 shares'),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980','40%, 4,000 shares')],
+      ubo: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984',undefined,true),person('Miguel Ángel Rojas','Mexico, Male, 24 Mar 1980')],
+      representatives: [person('Elena Martínez Soto','Mexico, Female, 12 Jan 1984')],
+    },
     supportingDocuments: ['Bank statement — October 2026', 'Invoice — equipment purchase'],
-    accounts: [account('pt-01','Cuenta Operativa','Active','$620,450'),account('pt-02','Cuenta Proveedores','Active','$185,200')], apartado: [account('pt-03','Reserva fiscal','Active','$85,000')],
+    accounts: [account('pt-01','Cuenta Operativa','Active','$620,450'),account('pt-02','Cuenta Proveedores','Active','$185,200')],
+    apartado: [account('pt-03','Reserva fiscal','Active','$85,000')],
   };
   const sierra: ClientProfile = {
-    ...base[2].profile, company: 'Sierra Norte Manufactura', legalName: 'Industrias Sierra Norte, S.A. de C.V.', companyId: '19382047651908', rfc: 'ISN180423PJ6', registration: '729184',
-    city: 'Puebla, Mexico', address: 'Av. de las Industrias 840, Parque Industrial 2000, Puebla, Pue., C.P. 72225', activity: 'Manufacture and wholesale of metal components',
-    incorporated: '23 Apr 2018', employees: '98', registered: '09 Jan 2025', website: 'www.sierra-norte-manufactura.example', phone: '+52 222 555 0148', email: 'tesoreria@sierra-norte-manufactura.example',
-    shareholders: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977','75%, 7,500 shares'),person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985','25%, 2,500 shares')],
-    ubo: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977',undefined,true)], representatives: [person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985')],
+    company: 'Sierra Norte Manufactura', companyId: '19382047651908', risk: 'High',
+    details: {
+      legalName: 'Industrias Sierra Norte, S.A. de C.V.', legalForm: corporation,
+      status: 'Inactive', check: 'Match', rfc: 'ISN180423PJ6', registration: '729184',
+      city: 'Puebla, Mexico', address: 'Av. de las Industrias 840, Parque Industrial 2000, Puebla, Pue., C.P. 72225', verified: true,
+      representativeAddress: 'Av. de las Industrias 840, Parque Industrial 2000, Puebla, Pue., C.P. 72225',
+      activities: [{code: '3329', share: 100, name: 'Manufacture and wholesale of metal components', primary: true}],
+      incorporated: '2018-04-23', employees: '98', registered: '2025-01-09',
+      website: 'www.sierra-norte-manufactura.example', phone: '+52 222 555 0148', email: 'tesoreria@sierra-norte-manufactura.example',
+      shareholders: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977','75%, 7,500 shares'),person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985','25%, 2,500 shares')],
+      ubo: [person('Jorge Salinas Ortega','Mexico, Male, 18 Jun 1977',undefined,true)],
+      representatives: [person('Camila Méndez Flores','Mexico, Female, 07 Oct 1985')],
+    },
     supportingDocuments: ['Source of funds declaration — EDD-3', 'Bank statement — October 2026', 'Supplier contract'],
-    accounts: [account('sn-01','Cuenta Manufactura','Active','$1,980,500')], apartado: [account('sn-02','Reserva operativa','Active','$250,000')],
+    accounts: [account('sn-01','Cuenta Manufactura','Active','$1,980,500')],
+    apartado: [account('sn-02','Reserva operativa','Active','$250,000')],
   };
   const cases: ReviewCase[] = [pacifico, sierra].map((profile,index) => ({ id: 'AML-CARE-00' + (index+1), role: 'Analyst', source: 'Customer Care', status: 'Task review', edd: index === 0 ? 1 : 3, profile, form: emptyForm(), previousDocumentRequests:index === 1 ? sampleEdd3History() : undefined, documentRequest:index === 0
       ? {edd:1, mode:'text', documentTypes:[], requestedAt:'2026-12-02T12:00:00Z'}
       : sampleRequest(true) }));
   cases.push({
     id:'AML-CARE-003', role:'Analyst', source:'Customer Care', status:'Task review', edd:2, form:emptyForm(),
-    profile:{...pacifico, company:'Bajío Comercial', legalName:'Comercial del Bajío, S.A. de C.V.', companyId:'78261940583193', rfc:'CBA200817KC3', registration:'382799', website:'www.bajio-comercial.example', email:'contacto@bajio-comercial.example'},
+    profile: {
+      ...pacifico, company: 'Bajío Comercial', companyId: '78261940583193',
+      details: {
+        ...pacifico.details, status: 'Archived', check: 'No match', legalName: 'Comercial del Bajío, S.A. de C.V.',
+        rfc: 'CBA200817KC3', registration: '382799', website: 'www.bajio-comercial.example', email: 'contacto@bajio-comercial.example',
+      },
+    },
     previousDocumentRequests:[sampleFirstRequest()],
     documentRequest:{edd:2, documentTypes:['tax-documents'], requestedAt:'2026-12-02T12:00:00Z'},
   });
@@ -305,11 +405,18 @@ export function createCustomerCareCases(): ReviewCase[] {
 export function createReminderCases(now = Date.now()): ReviewCase[] {
   const profiles = createCases().map(item => item.profile);
   return ([1, 2] as const).flatMap(edd => ([7, 14, 21] as const).map((day, index) => {
+    const profile = {...profiles[index]};
+    // The two later EDD-2 reminders demonstrate partial and unavailable KYB data.
+    if (edd === 2 && day === 14 && profile.details) {
+      const {legalName, status, rfc, incorporated, employees, registered, address, verified, website, phone, email} = profile.details;
+      profile.details = {legalName, status, rfc, incorporated, employees, registered, address, verified, website, phone, email};
+    }
+    if (edd === 2 && day === 21) profile.details = undefined;
     const requestedAt = new Date(now - day * dayInMs).toISOString();
     const history = edd === 2 ? [sampleFirstRequest(new Date(now - (day + 7) * dayInMs).toISOString())] : undefined;
     return refreshReminder({
       id:`AML-REMINDER-${edd}-${day}`, role:'Analyst', status:'Waiting for documents', edd,
-      profile:profiles[index], form:emptyForm(), previousDocumentRequests:history,
+      profile, form:emptyForm(), previousDocumentRequests:history,
       documentRequest:{edd, requestedAt, documentTypes:edd === 1
         ? ['invoice','cfdi','contract-agreement','business-correspondence','tax-documents'] : ['tax-documents']},
     }, now);

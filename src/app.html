@@ -19,7 +19,7 @@
   <div class="layout">
     <section class="client-island" [class.short-page]="active() !== 'company-profile'" aria-label="Company profile">
       <header class="client-header">
-        <div><h1>{{ selectedCase.profile.company }}</h1><p>Persona Moral</p></div>
+        <div><h1>{{ selectedCase.profile.company }}</h1><div class="company-subtitle">Persona Moral<aml-profile-copy label="Company ID" [value]="selectedCase.profile.companyId" [header]="true" /></div></div>
         <span auraBadge [appearance]="selectedCase.profile.risk === 'High' ? 'error' : (selectedCase.profile.risk === 'Low' ? 'success' : 'warning')" surface="secondary" size="m">{{ selectedCase.profile.risk }} risk level</span>
       </header>
       <nav class="navigation" aria-label="Company sections">
@@ -33,35 +33,7 @@
       </nav>
       <section class="workspace" aria-label="Section content">
         @if (active() === 'company-profile') {
-          <div class="page-title"><h2>Company profile</h2></div>
-          <section class="info-section"><h3>Main info</h3><dl class="fields">
-            @for (field of mainInfo(); track field.label) {
-              <div class="field-row"><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div>
-            }
-          </dl></section>
-          <section class="info-section"><h3>Plata info</h3><dl class="fields">
-            <div class="field-row"><dt>Company ID</dt><dd><button class="copy-id" type="button" (click)="copyId()" [attr.aria-label]="copied() ? 'Company ID copied' : 'Copy company ID'">{{ selectedCase.profile.companyId }} <img src="assets/7160-35683-imgStrokeCopy.svg" width="20" height="20" alt=""></button>@if (copied()) { <span class="copy-status" role="status">Copied</span> }</dd></div>
-            <div class="field-row"><dt>Client status</dt><dd>Active</dd></div>
-            <div class="field-row"><dt>Registered in Plata</dt><dd>{{ selectedCase.profile.registered }}</dd></div>
-          </dl></section>
-          <section class="info-section"><h3>Adresses</h3><dl class="fields">
-            @for (label of addressLabels; track label) {
-              <div class="field-row"><dt>{{ label }}</dt><dd>{{ selectedCase.profile.address }}@if (label === 'Primary') { <span auraBadge appearance="success" surface="tertiary" size="s"><img src="assets/7160-35708-imgStrokeCheckBig.svg" width="12" height="12" alt="">Verified</span> }</dd></div>
-            }
-          </dl></section>
-          <section class="info-section"><h3>Contact info</h3><dl class="fields">
-            <div class="field-row"><dt>Website</dt><dd><a [href]="'https://' + selectedCase.profile.website" target="_blank" rel="noopener">{{ selectedCase.profile.website }}</a></dd></div>
-            <div class="field-row"><dt>Phone</dt><dd>{{ selectedCase.profile.phone }}</dd></div>
-            <div class="field-row"><dt>Email</dt><dd>{{ selectedCase.profile.email }}</dd></div>
-          </dl></section>
-          <section class="info-section"><h3>Shareholders</h3><aml-people [people]="selectedCase.profile.shareholders" assetPrefix="7160-35971" /></section>
-          <section class="info-section"><h3>UBO</h3><aml-people [people]="selectedCase.profile.ubo" assetPrefix="7160-35977" /></section>
-          <section class="info-section"><h3>Legal representatives</h3><aml-people [people]="selectedCase.profile.representatives" assetPrefix="7160-35984" /></section>
-          <section class="info-section company-check">
-            <header class="check-header"><h3>Lexis Nexis check</h3><span auraBadge appearance="success" surface="tertiary" size="m">No match</span><button class="text-link" (click)="reportNotice.set(true)">Open check in Lexis Nexis <img src="assets/7168-37907-imgRightIcon.svg" width="16" height="16" alt=""></button></header>
-            <aml-check-details />
-            @if (reportNotice()) { <p class="demo-notice report-notice" role="status">The external report is not connected in this demo.</p> }
-          </section>
+          <aml-company-profile [profile]="selectedCase.profile" [now]="now()" />
         } @else if (active() === 'documents') {
           <aml-documents [item]="selectedCase" (reviewChange)="updateReview(selectedCase.id, $event)" />
         } @else if (active() === 'products') { <aml-products [businessAccounts]="selectedCase.profile.accounts" [apartadoAccounts]="selectedCase.profile.apartado" />

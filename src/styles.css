@@ -23,6 +23,7 @@ aml-root { display: block; min-height: 100dvh; }
 .case-header { height: 88px; background: var(--color-bg-neutral-primary); }
 .case-content { height: 496px; background: var(--color-bg-neutral-primary); }
 @source '../node_modules/@aura-ng/badge';
+@source '../node_modules/@aura-ng/toast';
 @source '../node_modules/@aura-ng/button';
 @source '../node_modules/@aura-ng/modal';
 @source '../node_modules/@aura-ng/drawer';
@@ -38,7 +39,7 @@ button { cursor: pointer; }
 .layout { align-items: start; }
 .client-header { display: flex; align-items: center; justify-content: space-between; padding: 20px; }
 h1, h2 { font-size: 20px; line-height: 24px; font-weight: 650; }
-.client-header p { margin-top: 4px; color: var(--color-tig-neutral-secondary); }
+.company-subtitle { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--color-tig-neutral-secondary); }
 .nav-placeholder { height: 48px; flex: none; padding: 0 12px; display: flex; align-items: center; }
 .nav-placeholder span { width: 125px; height: 10px; border-radius: var(--radius-3xs, 6px); background: var(--color-bg-neutral-skeleton); }
 .page-title { background: var(--color-bg-neutral-primary); padding: 20px; }
@@ -50,8 +51,22 @@ dt, .secondary { color: var(--color-tig-neutral-secondary); }
 dd { min-width: 0; }
 dd > [auraBadge] { margin-left: 8px; vertical-align: middle; }
 .field-row dd.match { display: flex; align-items: center; gap: 4px; color: var(--color-tig-error-primary); }
-.copy-id { background: transparent; border: 0; padding: 0; display: inline-flex; gap: 8px; align-items: center; }
-.copy-status { margin-left: 8px; color: var(--color-tig-success-primary); font-size: 13px; }
+.client-header, aml-company-profile, .lexis-modal { font-family: var(--font-text); }
+aml-company-profile { display: flex; flex-direction: column; gap: 4px; }
+aml-profile-copy { display: flex; }
+.copy-id { background: transparent; border: 0; padding: 0; display: inline-flex; gap: 4px; align-items: center; }
+.copy-header { font-weight: 600; }
+.copy-id:hover { opacity: .72; }
+.profile-toasts { margin: 14px 12px; }
+.economic-activities { display: grid; gap: 8px; }
+.economic-activities li { display: grid; grid-template-columns: 40px 40px minmax(0, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
+.economic-activities [auraBadge] { margin-left: 8px; }
+aml-company-profile .field-row [auraBadge] { vertical-align: top; }
+aml-company-profile dd { overflow-wrap: anywhere; }
+.profile-age { margin-left: 4px; }
+.profile-missing { color: var(--color-tig-neutral-tertiary); }
+.people-list .profile-missing { padding-inline: 16px; }
+.empty-check { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 40px 28px; color: var(--color-tig-neutral-secondary); }
 aml-people, aml-check-details { display: block; }
 .people-list { padding: 8px 4px 20px; display: flex; flex-direction: column; gap: 4px; }
 .person-cell[auraCell] { padding: 0 16px; gap: 12px; min-height: 54px; }
@@ -60,12 +75,12 @@ aml-people, aml-check-details { display: block; }
 .person-cell [auraCellDescription] { font-size: 13px; line-height: 16px; }
 .person-cell [auraCellTitleEnd] { font-size: 15px; line-height: 20px; white-space: nowrap; }
 .person-cell [auraCellStart] { flex: none; }
-.person-title { display: flex; gap: 4px; align-items: center; flex: 1; }
-.person-title > span { white-space: nowrap; }
+.person-title { display: flex; gap: 4px; align-items: center; flex: 1; flex-wrap: wrap; }
+.person-title > span { white-space: normal; }
 .ln-badge { flex: none; }
 .ln-badge:focus-visible { outline: 2px solid var(--color-tig-accent-primary); outline-offset: 3px; }
 .ln-badge:hover { filter: brightness(.97); }
-.check-header { display: flex; gap: 8px; align-items: center; padding: 20px 20px 8px; }
+.check-header { display: flex; gap: 8px; align-items: center; height: 48px; padding: 12px 20px 0; }
 .check-header h3 { padding: 0; width: 160px; flex: none; }
 .text-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--color-tig-accent-primary); padding: 0; font-size: 15px; font-weight: 600; line-height: 20px; }
 .check-header .text-link { margin-left: auto; white-space: nowrap; }
@@ -144,9 +159,10 @@ aml-account-table { display: block; }
 .case-card-status { font-size: 11px; line-height: 13px; color: var(--color-tig-neutral-secondary); }
 .case-card:focus-visible { outline: 2px solid var(--color-tig-accent-primary); outline-offset: 2px; }
 .crm-shell > .screen { flex: 1; }
-.client-island { grid-template-columns: 200px minmax(0, 1fr); }
-.navigation { grid-column: 1; }
-.workspace { grid-column: 2; }
+.client-island.short-page { grid-template-columns: 200px minmax(0, 1fr); }
+.client-island:not(.short-page) .navigation [auraCellTitle] { white-space: normal; }
+.short-page .navigation { grid-column: 1; }
+.short-page .workspace { grid-column: 2; }
 .case-island { position: sticky; top: 20px; overflow: visible; }
 aml-case-panel { display: flex; flex-direction: column; gap: 4px; width: 100%; border-radius: var(--radius-sm); }
 .case-header.action-header { padding: 20px; height: auto; min-height: 88px; box-sizing: border-box; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }

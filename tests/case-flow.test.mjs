@@ -10,6 +10,7 @@ execFileSync(resolve('node_modules/.bin/tsc'), ['src/case-model.ts','--outDir',o
 const { createReminderCases, refreshReminder, createCases, createCustomerCareCases, isTaskTransfer, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, validationError, reviewErrors } = createRequire(import.meta.url)(join(output, 'case-model.js'));
 const { documentTypes, filterDocumentTypes, groupDocumentOptions } = createRequire(import.meta.url)(join(output, 'document-types.js'));
 const { caseTypologies, suggestedDocuments } = createRequire(import.meta.url)(join(output, 'case-typologies.js'));
+const { profileDate, profileSections } = createRequire(import.meta.url)(join(output, 'profile-data.js'));
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
 
@@ -854,4 +855,29 @@ test('The sample compliance document review opens with analyst results in its ED
   assert.equal(request.assessments['tax-documents'].status,'Accepted');
   assert.ok(request.assessments['tax-documents'].files[0].blob.size);
   assert.equal(request.assessments['bank-statement'].status,'Missing');
+});
+
+test('Profile dates count completed months and keep the calendar date in any timezone', () => {
+  const now = new Date(2026, 9, 10).getTime();
+  assert.deepEqual(profileDate('2016-03-18', now), {value:'18 Mar 2016', age:'10 years, 6 months ago'});
+  assert.equal(profileDate('2024-07-10', now).age, '2 years, 3 months ago');
+  assert.equal(profileDate('2025-09-10', now).age, '1 year, 1 month ago');
+  assert.equal(profileDate('2024-02-29', new Date(2025, 1, 28).getTime()).age, '1 year ago');
+  assert.deepEqual(profileDate(undefined, now), {});
+});
+
+test('Company profile preserves complete, partial and missing data across cases', () => {
+  const now = Date.now();
+  const fields = item => profileSections(item.profile, now).flatMap(section => section.fields);
+  const primary = createCases()[0];
+  assert.deepEqual(fields(primary).filter(f => f.copy).map(f => f.value), ['123456', 'ABC240315KX7', primary.profile.companyId]);
+  assert.deepEqual(fields(primary).find(f => f.activities).activities.map(a => a.share), [70,30]);
+  const tasks = createReminderCases(now);
+  const get = (edd, day) => tasks.find(task => task.edd === edd && task.reminderDay === day);
+  const partial = fields(get(2, 14));
+  assert.equal(partial.find(f => f.label === 'Registration number').value, undefined);
+  assert.ok(partial.find(f => f.label === 'RFC').value);
+  assert.ok(fields(get(2, 21)).every(f => !f.value && !f.activities));
+  assert.ok(fields(get(1, 21)).some(f => f.value));
+  assert.equal(new Set([...createCases(), ...createCustomerCareCases()].map(c => c.profile.details.check)).size, 4);
 });

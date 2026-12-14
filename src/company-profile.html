@@ -1,0 +1,69 @@
+<div class="page-title"><h2>Company profile</h2></div>
+@for (section of sections(); track section.title) {
+  <section class="info-section">
+    <h3>{{ section.title }}</h3>
+    <dl class="fields">
+      @for (field of section.fields; track field.label) {
+        <div class="field-row">
+          <dt>{{ field.label }}</dt>
+          <dd>
+            @if (field.activities?.length) {
+              <ul class="economic-activities">
+                @for (activity of field.activities; track activity.code) {
+                  <li>
+                    <span class="secondary">{{ activity.code }}</span>
+                    <span class="secondary">{{ activity.share }}%</span>
+                    <span>{{ activity.name }}@if (activity.primary) {<span auraBadge appearance="accent" surface="tertiary" size="s">Primary</span>}</span>
+                  </li>
+                }
+              </ul>
+            } @else if (field.value) {
+              @if (field.copy) {
+                <aml-profile-copy [label]="field.label" [value]="field.value" />
+              } @else if (field.website) {
+                <a [href]="'https://' + field.value" target="_blank" rel="noopener noreferrer">{{ field.value }}</a>
+              } @else {
+                <span>{{ field.value }}</span>@if (field.age) {<span class="secondary profile-age">{{ field.age }}</span>}
+                @if (field.verified) {
+                  <span auraBadge appearance="success" surface="tertiary" size="s"><img src="assets/7160-35708-imgStrokeCheckBig.svg" width="12" height="12" alt="">Verified</span>
+                }
+              }
+            } @else { <span class="profile-missing">—</span> }
+          </dd>
+        </div>
+      }
+    </dl>
+  </section>
+}
+@let details = profile().details;
+<section class="info-section">
+  <h3>Shareholders</h3>
+  <aml-people [people]="details?.shareholders ?? []" emptyLabel="No shareholders" assetPrefix="7160-35971" />
+</section>
+<section class="info-section">
+  <h3>UBO</h3>
+  <aml-people [people]="details?.ubo ?? []" emptyLabel="No UBO" assetPrefix="7160-35977" />
+</section>
+<section class="info-section">
+  <h3>Legal representatives</h3>
+  <aml-people [people]="details?.representatives ?? []" emptyLabel="No legal representatives" assetPrefix="7160-35984" />
+</section>
+<section class="info-section company-check">
+  <header class="check-header">
+    <h3>Lexis Nexis check</h3>
+    @if (details?.check; as check) {
+      @let style = checkStyles[check];
+      <span auraBadge [appearance]="style.appearance" surface="tertiary" size="m">
+        @if (style.icon) { <img [src]="style.icon" width="16" height="16" alt=""> }
+        {{ check }}
+      </span>
+      <button class="text-link" type="button" (click)="reportNotice.set(true)">Open check in Lexis Nexis <img src="assets/7168-37907-imgRightIcon.svg" width="16" height="16" alt=""></button>
+    }
+  </header>
+  @if (details?.check === 'Match' || details?.check === 'No match') {
+    <aml-check-details />
+  } @else if (!details?.check) {
+    <div class="empty-check"><img src="assets/profile-clock.png" width="96" height="96" alt=""><p>Nothing yet</p></div>
+  }
+  @if (reportNotice()) { <p class="demo-notice report-notice" role="status">The external report is not connected in this demo.</p> }
+</section>
