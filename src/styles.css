@@ -187,7 +187,8 @@ aml-document-selector { display: block; flex: 1; min-width: 0; }
 .add-request-document img { flex: none; }
 .remove-request-document[auraButton] { flex: none; width: 48px; min-width: 48px; height: 48px; padding: 14px; }
 .document-select-popover { width: min(600px, calc(100vw - 16px)); border: 1px solid var(--color-border-neutral-subtle); border-radius: var(--radius-lg, 20px); box-shadow: 0 3px 27px rgba(32,47,78,.09); overflow: hidden; }
-.document-options[auraListbox] { gap: 0; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-bg-neutral-tertiary) transparent; }
+.typology-options[auraListbox], .document-options[auraListbox] { gap: 0; }
+.document-options[auraListbox] { max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--color-bg-neutral-tertiary) transparent; }
 .document-option-group[auraOptGroup] { padding: 0; }
 .document-option-group::before { padding: 16px 16px 4px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-tig-neutral-tertiary); }
 .document-option-group > ul { display: flex; flex-direction: column; gap: 0; }

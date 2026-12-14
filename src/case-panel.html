@@ -52,7 +52,7 @@
               <aura-label>Case typology</aura-label>
               <aura-select>
                 <aura-select-form-field-trigger aria-label="Case typology" [ngModel]="item().form.typology || null" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({typology: $event})" />
-                <ul *auraPanel auraListbox aria-label="Case typology">
+                <ul *auraPanel auraListbox class="typology-options" aria-label="Case typology">
                   @for (typology of typologies; track typology) { <li auraOption [value]="typology">{{ typology }}</li> }
                 </ul>
               </aura-select>
