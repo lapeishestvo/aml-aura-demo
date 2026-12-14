@@ -148,9 +148,14 @@ class AmlApp {
     this.completionQueue.set(null);
     this.role.set(role);
     this.selectCase(this.visibleCases()[0]?.id ?? '');
-    this.active.set('case');
   }
-  selectCase(id: string): void { this.selectedCaseId.set(id); this.panelErrors.set({}); this.copied.set(false); this.reportNotice.set(false); }
+  selectCase(id: string): void {
+    this.selectedCaseId.set(id);
+    this.active.set('case');
+    this.panelErrors.set({});
+    this.copied.set(false);
+    this.reportNotice.set(false);
+  }
   updateForm(patch: Partial<ReviewForm>): void {
     const current = this.currentCase();
     if (!current) return;
