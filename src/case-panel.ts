@@ -17,7 +17,7 @@ import { RequestReview } from './request-review';
 import type { ReviewChange } from './document-review';
 import { DocumentSelector } from './document-selector';
 import { caseTypologies } from './case-typologies';
-import { documentTypes } from './document-types';
+import { pymeDocumentTypes } from './document-types';
 import { isComplianceInfoReview, requestAgeDays, isReminder, reminderEscalation, currentRequestMode, infoReviewOptions, previousStep, requestHistory, isTaskTransfer, validationError, isEscalation, type ReviewCase, type ReviewForm, type ReviewErrors, type Decision } from './case-model';
 
 @Component({
@@ -94,7 +94,7 @@ export class CasePanel {
   readonly initial = computed(() => this.item().status === 'Initial review');
   readonly requesting = computed(() => this.item().status === 'Documents request');
   readonly typologies = caseTypologies;
-  readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < documentTypes.length);
+  readonly canAddDocument = computed(() => this.item().form.requestedDocuments.length < pymeDocumentTypes.length);
   otherDocuments(index: number): string[] { return this.item().form.requestedDocuments.filter((_, i) => i !== index); }
   changeRequestedDocument(index: number, value: string): void {
     this.formChange.emit({requestedDocuments:this.item().form.requestedDocuments.map((doc, i) => i === index ? value : doc)});

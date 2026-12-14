@@ -1,5 +1,5 @@
 import type { CaseTypology } from './case-typologies';
-import { documentTypes } from './document-types';
+import { pymeDocumentTypes } from './document-types';
 
 import { markUnassessedMissing, publishAssessments, type DocumentRequest } from './document-review';
 
@@ -85,7 +85,7 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
     const seen = new Set<string>();
     if (!form.requestedDocuments.length) errors['document-0'] = required;
     form.requestedDocuments.forEach((id, index) => {
-      if (!documentTypes.some(doc => doc.id === id)) errors[`document-${index}`] = required;
+      if (!pymeDocumentTypes.some(doc => doc.id === id)) errors[`document-${index}`] = required;
       else if (seen.has(id)) errors[`document-${index}`] = 'Select each document type only once.';
       seen.add(id);
     });

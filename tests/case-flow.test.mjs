@@ -403,7 +403,9 @@ test('Document search finds English names, descriptions and Spanish terms withou
   assert.equal(documentTypes.length,36);
   assert.equal(new Set(documentTypes.map(doc => doc.id)).size,36);
   assert.deepEqual(filterDocumentTypes('bank statement').map(doc => doc.id),['bank-statement']);
-  assert.ok(filterDocumentTypes('nomina').some(doc => doc.id === 'payslips'));
+  assert.deepEqual(filterDocumentTypes('nomina').map(doc => doc.id), ['cfdi']);
+  assert.deepEqual(filterDocumentTypes('payslips'), []);
+  assert.deepEqual(filterDocumentTypes(''), documentTypes.filter(doc => !doc.group.startsWith('PF ·')));
   assert.deepEqual(filterDocumentTypes('ultimate beneficial').map(doc => doc.id),['ubo-documents']);
   assert.ok(!filterDocumentTypes('', ['bank-statement']).some(doc => doc.id === 'bank-statement'));
   assert.deepEqual(filterDocumentTypes('no-matching-document-type'),[]);
@@ -416,7 +418,7 @@ test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', (
     advanceCase(ready(createComplianceCase(),{decision:'edd3'})),
   ];
   for (const request of requests) {
-    for (const requestedDocuments of [[], [''], ['bank-statement',''], ['unknown'], ['invoice','invoice']]) {
+    for (const requestedDocuments of [[], [''], ['bank-statement',''], ['unknown'], ['invoice','invoice'], ['payslips']]) {
       const invalid = ready(request,{requestedDocuments});
       assert.ok(validationError(invalid));
       assert.equal(advanceCase(invalid),invalid);
@@ -496,7 +498,7 @@ test('A subsequent document request retains the previous request and its reviewe
 
 test('PYME typologies resolve to editable unique catalog documents', () => {
   const { caseTypologies, suggestedDocuments } = createRequire(import.meta.url)(join(output, 'case-typologies.js'));
-  const ids = new Set(documentTypes.map(doc => doc.id));
+  const ids = new Set(filterDocumentTypes('').map(doc => doc.id));
   assert.equal(caseTypologies.length, 18);
   for (const typology of caseTypologies) {
     const docs = suggestedDocuments(typology);

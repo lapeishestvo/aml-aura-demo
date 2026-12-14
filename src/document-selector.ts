@@ -6,7 +6,7 @@ import { AuraListboxComponents } from '@aura-ng/listbox';
 import { provideDropdownOptions } from '@aura-ng/dropdown';
 import { AuraBadgeDirective } from '@aura-ng/badge';
 import { suggestedDocuments, type CaseTypology } from './case-typologies';
-import { documentTypes, filterDocumentTypes } from './document-types';
+import { pymeDocumentTypes, filterDocumentTypes } from './document-types';
 import { flagReasons } from './flag-reasons';
 
 interface SelectOption { id: string; name: string; description: string; group: string; }
@@ -65,7 +65,7 @@ export class DocumentSelector {
   readonly label = input('Document');
   readonly selectionChange = output<string>();
   readonly query = signal('');
-  readonly selected = computed(() => (this.flag() ? flags : documentTypes).find(doc => doc.id === this.value()) || null);
+  readonly selected = computed(() => (this.flag() ? flags : pymeDocumentTypes).find(doc => doc.id === this.value()) || null);
   readonly groups = computed(() => {
     const words = this.query().toLowerCase().trim().split(/\s+/);
     const documents = this.flag() ? flags.filter(f => words.every(w => (f.group + ' ' + f.name + ' ' + f.description).toLowerCase().includes(w))) : filterDocumentTypes(this.query(), this.excluded());

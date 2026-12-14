@@ -1,7 +1,7 @@
 // Reference: Confluence [2.2] Document Types, read 7 December 2026.
 // https://platacard.atlassian.net/wiki/spaces/AMLCH/pages/3663463244/2.2+Document+Types
 export interface DocumentType { id: string; name: string; spanish: string; description: string; group: string; }
-const general = 'General (PF and PYME)';
+const general = 'General';
 const transactions = 'PYME · Transactions and counterparties';
 const corporate = 'PYME · Corporate and ownership';
 const activity = 'PYME · Business activity';
@@ -11,7 +11,7 @@ const income = 'PF · Income and employment';
 const tax = 'PF · Tax (SAT)';
 const contracts = 'PF · Contracts and legal acts';
 const payments = 'PF · Payments, accounts and assets';
-export const documentTypes: readonly DocumentType[] = [
+export const pymeDocumentTypes: readonly DocumentType[] = [
   {id:'cfdi', name:'CFDI', spanish:'CFDI (factura, nómina, honorarios, indemnización, ventas)', description:'Mexican electronic tax invoice (SAT) for a sale, salary, fees or compensation', group:general},
   {id:'invoice', name:'Invoice', spanish:'Factura / cotización / recibo de compra (no CFDI)', description:'A non-CFDI billing or purchase document showing what was sold, by whom, to whom and for how much', group:general},
   {id:'contract-agreement', name:'Contract / Agreement', spanish:'Contrato / convenio de prestación de servicios, de obra o con proveedor', description:'A legal document showing the relationship, parties, scope, amount, dates and main obligations', group:general},
@@ -34,6 +34,11 @@ export const documentTypes: readonly DocumentType[] = [
   {id:'public-presence-proof', name:'Public presence proof', spanish:'Presencia pública', description:'Public online evidence that the company exists and operates', group:activity},
   {id:'office-warehouse-proof', name:'Office / Warehouse proof', spanish:'Comprobante de domicilio / contrato del local', description:'Evidence that the company has a physical business location', group:location},
   {id:'photos', name:'Photos', spanish:'Fotografías del establecimiento', description:'Photos of the office, warehouse, goods or operations', group:location},
+];
+
+// Keep the full catalog for displaying documents in existing requests.
+export const documentTypes: readonly DocumentType[] = [
+  ...pymeDocumentTypes,
   {id:'civil-status-certificate', name:'Civil status certificate', spanish:'Acta de nacimiento / matrimonio / defunción', description:'Proves a family relationship between the client and another person', group:identity},
   {id:'payslips', name:'Payslips', spanish:'Recibos de nómina', description:'Salary slips showing the employer and the amount paid', group:income},
   {id:'employment-termination', name:'Employment or termination document', spanish:'Contrato laboral / carta finiquito / convenio', description:'Proves employment or a termination payment', group:income},
@@ -52,5 +57,5 @@ export const documentTypes: readonly DocumentType[] = [
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 export function filterDocumentTypes(query: string, excluded: readonly string[] = []): DocumentType[] {
   const words = normalize(query).split(/\s+/).filter(Boolean);
-  return documentTypes.filter(doc => !excluded.includes(doc.id) && words.every(word => normalize(doc.name + ' ' + doc.spanish + ' ' + doc.description).includes(word)));
+  return pymeDocumentTypes.filter(doc => !excluded.includes(doc.id) && words.every(word => normalize(doc.name + ' ' + doc.spanish + ' ' + doc.description).includes(word)));
 }
