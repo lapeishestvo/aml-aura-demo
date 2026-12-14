@@ -45,9 +45,7 @@
               </label>
             }
           </div>
-          @if (item().form.requestMode === 'text') {
-            <div class="case-info" role="note"><span class="case-info-icon" aria-hidden="true"></span>Request the info in CRM chat</div>
-          } @else {
+          @if (item().form.requestMode === 'documents') {
             <aura-form-field size="m" surface="primary" labelBehavior="float">
               <aura-label>Case typology</aura-label>
               <aura-select>
@@ -66,14 +64,14 @@
               </div>
             }
             <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
-            <div class="case-info document-chat-info" role="note">
-              <span class="case-info-icon" aria-hidden="true"></span>
-              <div>
-                <p>Request the documents in CRM chat</p>
-                <button type="button" class="text-link" (click)="openChat.emit()">Open chat</button>
-              </div>
-            </div>
           }
+          <div class="case-info document-chat-info" role="note">
+            <span class="case-info-icon" aria-hidden="true"></span>
+            <div>
+              <p>{{ item().form.requestMode === 'text' ? 'Request the info in CRM chat' : 'Request the documents in CRM chat' }}</p>
+              <button type="button" class="text-link" (click)="openChat.emit()">Open chat</button>
+            </div>
+          </div>
         </div>
         <h3 class="decision-title">Comment</h3>
         <div class="decision-fields">
