@@ -329,6 +329,23 @@ test('Analyst queue includes six independent cases with three received from Cust
   assert.equal(added[1].form.followUp,'');
   assert.equal(original[0].form.followUp,'');
 });
+test('Transfer source follows the incoming task through review and back, but not a new request or handoff', () => {
+  const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  for (const task of createCustomerCareCases()) {
+    const review = confirmRelevance(task);
+    assert.equal(review.source, 'Customer Care');
+    assert.equal(moveCaseBack(review).source, 'Customer Care');
+    const decision = task.edd === 1 ? 'edd2' : task.edd === 2 ? 'not-suspicious' : '';
+    const next = advanceCase(ready(reviewed(review), {decision}));
+    assert.equal(next.source, undefined);
+    if (task.edd === 1) assert.equal(moveCaseBack(next).source, 'Customer Care');
+  }
+  for (const task of [...createCases(), ...createReminderCases()].filter(item => item.status === 'Task review')) {
+    assert.equal(task.source, undefined);
+    assert.equal(confirmRelevance(task).source, undefined);
+  }
+});
+
 for (const edd of [1,3]) {
   for (const destination of ['Customer Care','Anti-fraud']) {
     test(`Customer Care EDD-${edd} transfer to ${destination} records details and removes only that task`, () => {

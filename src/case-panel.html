@@ -13,6 +13,9 @@
     }
   </div>
   <p>Ekaterina Tarasova</p>
+  @if (item().source; as source) {
+    <p>The task transferred from {{ source }}</p>
+  }
 </header>
 <section class="case-content action-content" aria-label="Case actions">
   @if (finished() || waiting()) {

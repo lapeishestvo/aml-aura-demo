@@ -12,9 +12,9 @@ export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseT
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile { company: string; legalName: string; companyId: string; rfc: string; registration: string; city: string; address: string; activity: string; incorporated: string; employees: string; registered: string; website: string; phone: string; email: string; risk: 'Medium' | 'High' | 'Low'; shareholders: Person[]; ubo: Person[]; representatives: Person[]; supportingDocuments: string[]; accounts: Account[]; apartado: Account[]; }
-type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay'>;
+type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay' | 'source'>;
 export type ReminderDay = 7 | 14 | 21;
-export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: 'Customer Care'; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: Exclude<TransferTarget, ''>; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
 export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
@@ -212,10 +212,12 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   else if (form.decision === 'false-positive' || form.decision === 'not-suspicious') { status = 'Closed'; resolution = form.decision === 'false-positive' ? 'False positive' : 'Client is no longer suspicious'; }
   else if (form.decision === 'true-positive' || form.decision === 'edd2') { status = 'Documents request'; edd = form.decision === 'edd2' ? 2 : 1; }
   else if (form.decision === 'clarification') status = 'Waiting for clarification';
+  // The transfer belongs to the incoming task, including its info review.
+  const source = item.status === 'Task review' && status === 'Info review' ? item.source : undefined;
   const backSteps = status === 'Documents request' || (status === 'Info review' && role === 'Analyst')
-    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay}]
+    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay, source:item.source}]
     : undefined;
-  return { ...item, role, status, edd, backSteps, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
+  return { ...item, role, status, edd, backSteps, source, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
