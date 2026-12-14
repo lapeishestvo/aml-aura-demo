@@ -32,6 +32,7 @@ export class CasePanel {
   readonly errors = input<ReviewErrors>({});
   readonly formChange = output<Partial<ReviewForm>>();
   readonly reviewChange = output<ReviewChange>();
+  readonly openChat = output<void>();
   readonly moveBack = output<void>();
   readonly backDestination = computed(() => {
     const step = previousStep(this.item());

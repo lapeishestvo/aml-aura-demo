@@ -58,10 +58,17 @@
               </div>
             }
             <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
+            <div class="case-info document-chat-info" role="note">
+              <span class="case-info-icon" aria-hidden="true"></span>
+              <div>
+                <p>Request the documents in CRM chat</p>
+                <button type="button" class="text-link" (click)="openChat.emit()">Open chat</button>
+              </div>
+            </div>
           }
         </div>
-        <h3 class="decision-title">Follow-up</h3>
-        <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
+        <h3 class="decision-title">Comment</h3>
+        <div class="decision-fields"><aura-form-field size="m" surface="primary" class="followup-field request-followup"><textarea auraInput placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field></div>
       } @else {
         @if (taskReview() || infoReview()) {
           @if (item().documentRequest; as request) {
@@ -161,7 +168,7 @@
             <aura-form-field [class.field-invalid]="errors().suspiciousReason" size="m" surface="primary"><input auraInput [attr.aria-required]="ccc() || complianceReport() || null" [placeholder]="ccc() ? 'Why the act or operation is suspicious *' : 'Why the act or operation is suspicious'" aria-label="Why the act or operation is suspicious" [attr.aria-invalid]="errors().suspiciousReason ? true : null" [attr.aria-describedby]="errors().suspiciousReason ? 'error-suspiciousReason' : null" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
             @if (errors().suspiciousReason; as message) { <p class="field-error" id="error-suspiciousReason" role="alert">{{ message }}</p> }
           }
-          <aura-form-field size="m" surface="primary" class="followup-field" [class.field-invalid]="errors().followUp"><textarea auraInput [attr.aria-required]="complianceReport() || null" [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-followUp' : null" placeholder="Follow-up" aria-label="Follow-up" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
+          <aura-form-field size="m" surface="primary" class="followup-field" [class.field-invalid]="errors().followUp"><textarea auraInput [attr.aria-required]="complianceReport() || null" [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-followUp' : null" placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
           @if (errors().followUp; as message) { <p class="field-error" id="error-followUp" role="alert">{{ message }}</p> }
         </div>
       }

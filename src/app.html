@@ -62,7 +62,7 @@
         } @else { <div class="workspace-tile"></div> }
       </section>
     </section>
-    <aside class="case-island" aria-label="Case panel"><aml-case-panel [now]="now()" [item]="selectedCase" [errors]="panelErrors()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (moveBack)="moveBack()" (submitted)="submitCase()" /></aside>
+    <aside class="case-island" aria-label="Case panel"><aml-case-panel [now]="now()" [item]="selectedCase" [errors]="panelErrors()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (openChat)="active.set('crm-chat')" (moveBack)="moveBack()" (submitted)="submitCase()" /></aside>
   </div>
 </main>
 

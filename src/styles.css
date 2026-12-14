@@ -204,6 +204,8 @@ aml-document-selector { display: block; flex: 1; min-width: 0; }
 .outcome-followup { white-space: pre-wrap; }
 
 .case-info { display: flex; align-items: center; gap: 8px; padding: 16px; border-radius: 12px; background: var(--color-bg-accent-tertiary); font-size: 15px; line-height: 20px; }
+.document-chat-info { align-items: flex-start; padding-right: 40px; }
+.document-chat-info .text-link { display: flex; margin-top: 12px; font-size: 13px; line-height: 16px; }
 .case-info-icon { flex: none; width: 20px; height: 20px; background: var(--color-tig-accent-primary, #2663ff); mask: url('../public/assets/7160-35977-imgStrokeInfoCircle.svg') center / 20px 20px no-repeat; }
 
 aml-transactional-profile { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
