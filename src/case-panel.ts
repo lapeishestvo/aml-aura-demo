@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output, untracked, viewChild, type TemplateRef } from '@angular/core';
+import { Component, computed, effect, input, output, untracked, viewChild, type ElementRef, type TemplateRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CdkMenuModule } from '@angular/cdk/menu';
 import type { ConnectedPosition } from '@angular/cdk/overlay';
@@ -45,6 +45,16 @@ export class CasePanel {
     {originX:'end', originY:'top', overlayX:'end', overlayY:'bottom', offsetY:-4},
   ];
   readonly submitted = output<void>();
+  private readonly chatNotice = viewChild<ElementRef<HTMLElement>>('chatNotice');
+  submit(): void {
+    const notice = this.chatNotice()?.nativeElement;
+    if (notice && !this.item().form.chatMessageSent) {
+      notice.scrollIntoView({block:'nearest', inline:'nearest'});
+      // The first attempt adds the error class. Replay the flash on subsequent attempts.
+      for (const animation of notice.getAnimations()) animation.currentTime = 0;
+    }
+    this.submitted.emit();
+  }
   readonly requestMode = computed(() => currentRequestMode(this.item()));
   readonly previousRequests = computed(() => requestHistory(this.item()));
   readonly taskReview = computed(() => this.item().status === 'Task review');

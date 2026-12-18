@@ -69,6 +69,9 @@ class AmlApp {
     this.active.set('case');
     this.panelErrors.set({});
   }
+  onChatMessageSent(): void {
+    if (this.currentCase()?.status === 'Documents request') this.updateForm({chatMessageSent:true});
+  }
   updateForm(patch: Partial<ReviewForm>): void {
     const current = this.currentCase();
     if (!current) return;

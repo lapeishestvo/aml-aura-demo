@@ -1,4 +1,6 @@
-// PYME / PFAE mapping, Confluence [2.5] Typology-Document Mapping, page 3680371007.
+// PyME typology names and recommendations follow Confluence [2.1] and [2.2].
+// https://platacard.atlassian.net/wiki/spaces/AMLCH/pages/3663463244/2.2+Document+Types
+// The packs in [2.5] still use the previous names Dormancy and Transit.
 const documentPacks = {
   businessPurpose: ['contract-agreement', 'invoice', 'purchase-order', 'completion-act', 'business-correspondence', 'proof-of-service', 'cfdi'],
   sourceOfFunds: ['bank-statement', 'cfdi', 'tax-documents', 'revenue-evidence', 'corporate-documents'],
@@ -15,8 +17,8 @@ const documentPacks = {
 
 const typologyPacks = {
   'Structuring': ['splitPayments'],
-  'Dormancy': ['sourceOfFunds'],
-  'Transit': ['sourceOfFunds', 'outcome'],
+  'Dormancy → spike': ['sourceOfFunds'],
+  'Rapid movement': ['sourceOfFunds', 'outcome'],
   'Counterparty risk': ['businessPurpose', 'counterparty', 'presence'],
   'Deviation from TP': ['businessPurpose', 'sourceOfFunds', 'profileChange', 'splitPayments'],
   'Outcome-based monitoring': ['outcome'],

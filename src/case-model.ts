@@ -9,7 +9,7 @@ export type ReviewRole = typeof reviewRoles[number];
 export type CaseStatus = 'Task review' | 'Info review' | 'Transferred' | 'CCC review' | 'Compliance officer review' | 'Manager review' | 'De-escalated' | 'Initial review' | 'Documents request' | 'Waiting for documents' | 'Waiting for clarification' | 'Closed' | 'Escalated';
 export type Decision = '' | 'true-positive' | 'false-positive' | 'not-suspicious' | 'clarification' | 'edd2' | 'escalate' | 'de-escalate' | 'escalate-compliance' | 'edd3' | 'suspicious-report' | 'escalate-ccc';
 export type TransferTarget = '' | 'Customer Care' | 'Anti-fraud';
-export interface ReviewForm { requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'edd2' | 'escalate'; documents: '' | 'relevant' | 'irrelevant' | 'no-info'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
+export interface ReviewForm { chatMessageSent: boolean; requestMode: 'documents' | 'text'; typology: CaseTypology | ''; decision: Decision; next: '' | 'edd1' | 'edd2' | 'escalate'; documents: '' | 'relevant' | 'irrelevant' | 'no-info'; requestedDocuments: string[]; escalateTo: string; followUp: string; operationDescription: string; suspiciousReason: string; transferTo: TransferTarget; problemDescription: string; }
 export interface Person { name: string; description: string; match: boolean; shares?: string; }
 export interface Account { id: string; name: string; status: 'Active' | 'Pending closure' | 'Closed'; overdraft?: string; reason?: string; amount: string; opened: string; }
 export interface ClientProfile {
@@ -45,7 +45,7 @@ export interface ClientProfile {
 type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay' | 'source'>;
 export type ReminderDay = 7 | 14 | 21;
 export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: Exclude<TransferTarget, ''>; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
-export function emptyForm(): ReviewForm { return { requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
+export function emptyForm(): ReviewForm { return { chatMessageSent: false, requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
 export function isReminder(item: ReviewCase): boolean {
@@ -111,6 +111,7 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
   }
   const errors: ReviewErrors = {};
   if (status === 'Documents request') {
+    if (!form.chatMessageSent) errors.chatMessageSent = 'Send a message in CRM chat before closing the task.';
     if (form.requestMode === 'text') {
       if (!form.followUp.trim()) errors.followUp = required;
       return errors;

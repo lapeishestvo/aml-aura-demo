@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, ElementRef, inject, Injectable, input, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, inject, Injectable, input, output, signal, viewChild } from '@angular/core';
 import { AuraButtonComponent } from '@aura-ng/button';
 import { AuraFormFieldComponents } from '@aura-ng/form-field-v2';
 import { AuraInputComponents } from '@aura-ng/input-v2';
@@ -20,7 +20,6 @@ class CaseChats {
   selector:'aml-crm-chat', standalone:true,
   imports:[AuraButtonComponent, AuraFormFieldComponents, AuraInputComponents],
   template: `
-    <header class="chat-heading"><h2>Bank Whatsapp</h2><span>Ana Karen Morales Ibarra</span></header>
     <section class="chat-history" aria-label="Chat history">
       <div class="chat-scroll" #history tabindex="0">
         @for (entry of entries(); track $index) {
@@ -49,6 +48,7 @@ class CaseChats {
 })
 export class CrmChat {
   readonly caseId = input.required<string>();
+  readonly messageSent = output<void>();
   private readonly chats = inject(CaseChats);
   readonly conversation = computed(() => this.chats.get(this.caseId()));
   private readonly additions = computed(() => this.conversation().additions);
@@ -83,5 +83,6 @@ export class CrmChat {
     if (previousDate?.text !== date) additions.push({kind:'date', text:date});
     additions.push({kind:'message', author:'Ekaterina Tarasova', time:now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}), text});
     this.chats.update(this.caseId(), {draft:'', additions, showError:false});
+    this.messageSent.emit();
   }
 }

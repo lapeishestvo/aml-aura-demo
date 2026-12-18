@@ -39,7 +39,7 @@
         } @else if (active() === 'products') { <aml-products [businessAccounts]="selectedCase.profile.accounts" [apartadoAccounts]="selectedCase.profile.apartado" />
         } @else if (active() === 'risk-matrix') { <aml-risk-matrix />
         } @else if (active() === 'transactional-profile') { <aml-transactional-profile />
-        } @else if (active() === 'crm-chat') { <aml-crm-chat [caseId]="selectedCase.id" />
+        } @else if (active() === 'crm-chat') { <aml-crm-chat [caseId]="selectedCase.id" (messageSent)="onChatMessageSent()" />
         } @else { <div class="workspace-tile"></div> }
       </section>
     </section>

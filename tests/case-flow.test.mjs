@@ -14,6 +14,8 @@ const { profileDate, profileSections } = createRequire(import.meta.url)(join(out
 process.on('exit', () => rmSync(output, { recursive:true, force:true }));
 const ready = (item, patch) => ({ ...item, form: { ...item.form, ...patch } });
 
+const afterChat = (item, patch) => ready(item, {...patch, chatMessageSent:true});
+
 const { recordAssessment } = createRequire(import.meta.url)(join(output, 'document-review.js'));
 const assess = (item, documentId, assessment) => ({
   ...item, documentRequest:recordAssessment(item.documentRequest, {documentId, assessment}),
@@ -150,7 +152,7 @@ test('Compliance EDD-3 retains case, client and role while moving to document re
   assert.equal(request.form.decision,'');
   assert.deepEqual(casesForRole([request],'Compliance officer'),[request]);
   assert.equal(advanceCase(request),request);
-  const waiting = advanceCase(ready(request,{requestedDocuments:['bank-statement']}));
+  const waiting = advanceCase(afterChat(request,{requestedDocuments:['bank-statement']}));
   assert.equal(waiting.status,'Waiting for documents');
   assert.deepEqual(casesForRole([waiting],'Compliance officer'),[]);
 });
@@ -303,7 +305,7 @@ test('Analyst document requests remain actionable until they are sent', () => {
   const request = advanceCase(ready(item,{decision:'true-positive',next:'edd1'}));
   assert.equal(request.status,'Documents request');
   assert.deepEqual(casesForRole([request],'Analyst'),[request]);
-  const waiting = advanceCase(ready(request,{requestedDocuments:['bank-statement']}));
+  const waiting = advanceCase(afterChat(request,{requestedDocuments:['bank-statement']}));
   assert.equal(waiting.status,'Waiting for documents');
   assert.deepEqual(casesForRole([waiting],'Analyst'),[]);
 });
@@ -448,11 +450,11 @@ test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', (
   ];
   for (const request of requests) {
     for (const requestedDocuments of [[], [''], ['bank-statement',''], ['unknown'], ['invoice','invoice'], ['payslips']]) {
-      const invalid = ready(request,{requestedDocuments});
+      const invalid = afterChat(request,{requestedDocuments});
       assert.ok(validationError(invalid));
       assert.equal(advanceCase(invalid),invalid);
     }
-    const draft = ready(request,{requestedDocuments:['bank-statement','invoice'],followUp:'  Requested via CRM chat  '});
+    const draft = afterChat(request,{requestedDocuments:['bank-statement','invoice'],followUp:'  Requested via CRM chat  '});
     assert.equal(validationError(draft),'');
     const result = advanceCase(draft);
     assert.equal(result.id,request.id);
@@ -469,12 +471,35 @@ test('EDD-1, EDD-2 and EDD-3 requests require valid, distinct document types', (
   }
 });
 
-test('Request drafts stay separate between cases and can be submitted once a document is selected', () => {
-  const requests = [0,1].map(() => advanceCase(ready(createCases()[0],{decision:'true-positive',next:'edd1'})));
-  requests[0].form.requestedDocuments[0]='invoice';
-  assert.deepEqual(requests[1].form.requestedDocuments,['']);
-  assert.equal(validationError(requests[0]),'');
-  assert.equal(advanceCase(requests[0]).status,'Waiting for documents');
+test('Each EDD request needs its own sent CRM message, for both Documents and Free text', () => {
+  const origins = [
+    ready(createCases()[0], {decision:'true-positive', next:'edd1'}),
+    ready(reviewed(confirmRelevance(createCases()[1])), {decision:'edd2'}),
+    ready(createComplianceCase(), {decision:'edd3'}),
+  ];
+  for (const origin of origins) {
+    const request = advanceCase(origin);
+    for (const requestMode of ['documents','text']) {
+      const draft = ready(request, {requestMode, requestedDocuments:['invoice'], followUp:'Comment only'});
+      assert.deepEqual(Object.keys(reviewErrors(draft)), ['chatMessageSent']);
+      assert.equal(advanceCase(draft), draft);
+      const sent = afterChat(draft);
+      assert.deepEqual(reviewErrors(sent), {});
+      const waiting = advanceCase(sent);
+      assert.equal(waiting.status, 'Waiting for documents');
+      assert.equal(waiting.form.chatMessageSent, false);
+      assert.equal(request.form.chatMessageSent, false);
+    }
+  }
+});
+
+test('A request reopened from the previous step needs a new message', () => {
+  const { moveCaseBack } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+  const initial = ready(createCases()[0], {decision:'true-positive', next:'edd1'});
+  const sent = afterChat(advanceCase(initial), {requestedDocuments:['invoice']});
+  const reopened = advanceCase(moveCaseBack(sent));
+  assert.deepEqual(reopened.form.requestedDocuments, ['']);
+  assert.ok(reviewErrors(reopened).chatMessageSent);
 });
 
 test('Uploaded documents require a file and can be flagged without a reason', () => {
@@ -517,7 +542,7 @@ test('A subsequent document request retains the previous request and its reviewe
   const page = {id:'p1', name:'invoice.png', image:new Blob(['scan'])};
   const previous = {...item.documentRequest, assessments:{'contract-agreement':{status:'Not received',updated:'2026-12-07'},invoice:{status:'Accepted', pages:[page], reason:'', updated:'2026-12-07'}}};
   const request = advanceCase(ready(confirmRelevance({...item, documentRequest:previous}), {decision:'edd2'}));
-  const next = advanceCase(ready(request, {requestedDocuments:['invoice']}));
+  const next = advanceCase(afterChat(request, {requestedDocuments:['invoice']}));
   assert.equal(next.previousDocumentRequests[0], request.documentRequest);
   assert.equal(next.previousDocumentRequests[0].assessments['contract-agreement'].status, 'Not received');
   assert.equal(next.previousDocumentRequests[0].assessments.invoice.pages[0], page);
@@ -549,15 +574,21 @@ test('PYME typologies resolve to editable unique catalog documents', () => {
     assert.equal(new Set(docs).size, docs.length);
   }
   assert.deepEqual(suggestedDocuments('Structuring'), ['cfdi','contract-agreement','bank-statement','tax-documents','revenue-evidence','business-correspondence','purchase-order']);
-  const preset = suggestedDocuments('Transit');
-  assert.ok(preset.includes('corporate-documents') && preset.includes('completion-act'));
+  const preset = suggestedDocuments('Rapid movement');
+  assert.deepEqual(new Set(suggestedDocuments('Dormancy → spike')), new Set([
+    'cfdi', 'bank-statement', 'tax-documents', 'revenue-evidence', 'corporate-documents',
+  ]));
+  assert.deepEqual(new Set(preset), new Set([
+    'cfdi', 'invoice', 'contract-agreement', 'bank-statement', 'tax-documents', 'revenue-evidence',
+    'business-correspondence', 'completion-act', 'proof-of-service', 'corporate-documents',
+  ]));
   const edited = preset.slice(1);
   const request = advanceCase(ready(createCases()[0], {decision:'true-positive',next:'edd1'}));
-  const saved = advanceCase(ready(request, {typology:'Transit',requestedDocuments:edited})).documentRequest;
-  assert.equal(saved.typology, 'Transit');
+  const saved = advanceCase(afterChat(request, {typology:'Rapid movement',requestedDocuments:edited})).documentRequest;
+  assert.equal(saved.typology, 'Rapid movement');
   assert.deepEqual(saved.documentTypes, edited);
-  assert.deepEqual(suggestedDocuments('Transit'), preset);
-  const text = ready(request, {requestMode:'text',followUp:'Requested details in CRM chat',typology:'Transit',requestedDocuments:preset});
+  assert.deepEqual(suggestedDocuments('Rapid movement'), preset);
+  const text = afterChat(request, {requestMode:'text',followUp:'Requested details in CRM chat',typology:'Rapid movement',requestedDocuments:preset});
   assert.equal(validationError(text), '');
   const sent = advanceCase(text).documentRequest;
   assert.equal(sent.mode, 'text');
@@ -574,12 +605,12 @@ test('Free text requires a nonblank comment on EDD-1, EDD-2 and EDD-3, while Doc
   assert.deepEqual(drafts.map(item => item.edd), [1, 2, 3]);
   for (const draft of drafts) {
     for (const followUp of ['', '  \n ']) {
-      const text = ready(draft, {requestMode:'text', followUp});
+      const text = afterChat(draft, {requestMode:'text', followUp});
       assert.deepEqual(reviewErrors(text), {followUp:'Required field'});
       assert.equal(advanceCase(text), text);
       assert.deepEqual(reviewErrors(ready(text, {requestMode:'documents', requestedDocuments:['invoice']})), {});
     }
-    const sent = advanceCase(ready(draft, {requestMode:'text', followUp:'  Asked about the transaction  '}));
+    const sent = advanceCase(afterChat(draft, {requestMode:'text', followUp:'  Asked about the transaction  '}));
     assert.equal(sent.status, 'Waiting for documents');
     assert.equal(sent.lastFollowUp, 'Asked about the transaction');
   }
@@ -597,7 +628,7 @@ test('EDD-2 keeps the EDD-1 assessments separate from the new request throughout
   assert.deepEqual(requestHistory(review), [first]);
   const draft = advanceCase(ready(reviewed(confirmRelevance(createCases()[1])), {decision:'edd2'}));
   assert.deepEqual(requestHistory(draft), [draft.documentRequest]);
-  const sent = advanceCase(ready(draft, {requestedDocuments:['cfdi']}));
+  const sent = advanceCase(afterChat(draft, {requestedDocuments:['cfdi']}));
   assert.equal(sent.documentRequest.edd, 2);
   assert.deepEqual(requestHistory(sent), [draft.documentRequest]);
   const { infoReviewOptions } = createRequire(import.meta.url)(join(output, 'case-model.js'));
@@ -615,7 +646,7 @@ test('EDD-3 retains both earlier requests across document and free-text submissi
   assert.equal(history[0].assessments.invoice.status, 'Accepted');
   assert.equal(history[1].mode, 'text');
   for (const requestMode of ['documents','text']) {
-    const sent = advanceCase(ready(draft,{requestMode,followUp:'Requested details in CRM chat',requestedDocuments:['invoice']}));
+    const sent = advanceCase(afterChat(draft,{requestMode,followUp:'Requested details in CRM chat',requestedDocuments:['invoice']}));
     assert.equal(sent.documentRequest.edd, 3);
     assert.deepEqual(sent.documentRequest.documentTypes, requestMode === 'text' ? [] : ['invoice']);
     assert.deepEqual(requestHistory(sent), history);
@@ -654,7 +685,7 @@ test('Edit returns a request to the decision that opened it and restores its for
     assert.equal(back.edd, origin.edd);
     assert.deepEqual(back.form, origin.form);
     assert.equal(moveCaseBack(back), back);
-    const sent = advanceCase(ready(draft, {requestMode:'text', followUp:'Requested details in CRM chat'}));
+    const sent = advanceCase(afterChat(draft, {requestMode:'text', followUp:'Requested details in CRM chat'}));
     assert.equal(moveCaseBack(sent), sent);
   }
 });
@@ -697,7 +728,7 @@ test('Incomplete submissions identify every missing field independently', () => 
   const transfer = ready(createCustomerCareCases()[0], {documents:'irrelevant'});
   assert.deepEqual(reviewErrors(transfer), {transferTo:'Required field', problemDescription:'Required field'});
   const request = advanceCase(ready(createCases()[0], {decision:'true-positive', next:'edd1'}));
-  assert.deepEqual(reviewErrors(ready(request,{requestedDocuments:['','invoice','']})), {'document-0':'Required field','document-2':'Required field'});
+  assert.deepEqual(reviewErrors(afterChat(request,{requestedDocuments:['','invoice','']})), {'document-0':'Required field','document-2':'Required field'});
 });
 
 test('Compliance officer reporting requires all three text fields before closing', () => {
@@ -733,7 +764,7 @@ test('An uploaded invoice appears in the company profile only after a successful
   assert.equal(profile(next)[0].request.assessments.invoice, invoice);
   const revised = {...next, documentRequest:recordAssessment(next.documentRequest,{documentId:'invoice',assessment:{status:'Not received',updated:'2026-12-10'}})};
   assert.equal(profile(revised)[0].request.assessments.invoice, invoice);
-  const sent = advanceCase(ready(revised,{requestedDocuments:['cfdi']}));
+  const sent = advanceCase(afterChat(revised,{requestedDocuments:['cfdi']}));
   assert.equal(profile(sent).length,1);
   assert.equal(profile(sent)[0].request.assessments.invoice.status,'Not received');
 });
@@ -815,7 +846,7 @@ test('Day 21 requires a recipient or, on EDD-1 only, a new EDD-2 request', () =>
       assert.equal(result.status,'Documents request');
       assert.equal(result.reminderDay,undefined);
       assert.equal(result.backSteps.at(-1).reminderDay,21);
-      const sent = advanceCase(ready(result, {requestMode:'text', followUp:'Requested details in CRM chat'}));
+      const sent = advanceCase(afterChat(result, {requestMode:'text', followUp:'Requested details in CRM chat'}));
       assert.deepEqual(sent.previousDocumentRequests,[result.documentRequest]);
       assert.equal(result.documentRequest.assessments, undefined);
       assert.equal(refreshReminder(sent, Date.parse(sent.documentRequest.requestedAt) + 7 * 86400000).reminderDay,7);

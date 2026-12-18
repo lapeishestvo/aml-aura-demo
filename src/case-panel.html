@@ -21,7 +21,7 @@
       @if (item().lastFollowUp) { <p class="outcome-followup">{{ item().lastFollowUp }}</p> }
     </div>
   } @else {
-    <form (ngSubmit)="submitted.emit()" novalidate>
+    <form (ngSubmit)="submit()" novalidate>
       @if (taskReview() && item().source; as source) {
         <div class="transfer-source">
           <div class="case-info" role="note">
@@ -65,7 +65,8 @@
             }
             <button auraButton appearance="secondary" size="m" type="button" class="add-request-document" [disabled]="!canAddDocument()" (click)="addDocument()"><img src="assets/document-add.svg" width="20" height="20" alt=""><span>Add document</span></button>
           }
-          <div class="case-info document-chat-info" role="note">
+          <div #chatNotice class="case-info document-chat-info" [class.chat-required]="errors().chatMessageSent" role="note">
+            @if (errors().chatMessageSent; as message) { <span class="sr-only" role="alert">{{ message }}</span> }
             <span class="case-info-icon" aria-hidden="true"></span>
             <div>
               <p>{{ item().form.requestMode === 'text' ? 'Request the info in CRM chat' : 'Request the documents in CRM chat' }}</p>
