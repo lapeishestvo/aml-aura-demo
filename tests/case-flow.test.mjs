@@ -110,7 +110,7 @@ for (const [decision, status, resolution] of [
   ['de-escalate', 'De-escalated', 'De-escalated to the analyst'],
   ['escalate-compliance', 'Escalated', 'Escalated to the compliance officer'],
 ]) {
-  test(`Manager ${decision} clears only the manager queue and retains follow-up`, () => {
+  test(`Manager ${decision} clears only the manager queue and retains the comment`, () => {
     const analysts = createCases();
     const manager = ready(createManagerCase(), {decision, followUp:'Please verify the findings'});
     const items = [...analysts, manager];
@@ -263,7 +263,7 @@ test('CCC accepts only its two closure decisions', () => {
   assert.equal(validationError(ready(item,{decision:'not-suspicious'})),'');
 });
 
-test('CCC requires both report fields and accepts a complete report without follow-up', () => {
+test('CCC requires both report fields and accepts a complete report without a comment', () => {
   const draft = ready(createCccCase(), {decision:'suspicious-report'});
   for (const patch of [{}, {operationDescription:'Transfer'}, {suspiciousReason:'Mismatch'},
     {operationDescription:'  ', suspiciousReason:'Mismatch'}, {operationDescription:'Transfer', suspiciousReason:'  '}]) {
@@ -931,4 +931,64 @@ test('Company profile preserves complete, partial and missing data across cases'
   assert.ok(fields(get(2, 21)).every(f => !f.value && !f.activities));
   assert.ok(fields(get(1, 21)).some(f => f.value));
   assert.equal(new Set([...createCases(), ...createCustomerCareCases()].map(c => c.profile.details.check)).size, 4);
+});
+
+const { createTransferredTasks, selectedOpenCase, moveCaseBack: returnToTask } = createRequire(import.meta.url)(join(output, 'case-model.js'));
+
+test('Customer Care queue has independent tasks for zero, one and two open cases', () => {
+  const tasks = createTransferredTasks();
+  const [none, one, multiple] = tasks;
+  assert.equal(new Set(tasks.map(task => task.id)).size, 3);
+  assert.deepEqual(casesForRole(tasks, 'Analyst'), [none, multiple, one]);
+  assert.equal(none.openCases.length, 0);
+  assert.equal(none.documentRequest, undefined);
+  assert.equal(multiple.openCases.length, 2);
+  assert.equal(one.caseId, multiple.openCases[0].id);
+  assert.deepEqual(confirmRelevance(one).documentRequest.documentTypes, ['contract-agreement','invoice']);
+  for (const task of tasks) {
+    assert.equal(task.source, 'Customer Care');
+    assert.equal(reviewErrors(task).documents, 'Required field');
+    const irrelevant = ready(task,{documents:'irrelevant'});
+    assert.deepEqual(reviewErrors(irrelevant), {transferTo:'Required field', problemDescription:'Required field'});
+    const transferred = advanceCase(ready(irrelevant,{transferTo:'Anti-fraud', problemDescription:'Check transaction'}));
+    assert.equal(transferred.status, 'Transferred');
+    assert.deepEqual(casesForRole([transferred], 'Analyst'), []);
+  }
+});
+
+test('Completing a relevant task with no case does not open an EDD review', () => {
+  const [task] = createTransferredTasks();
+  const completed = confirmRelevance(task);
+  assert.equal(completed.status, 'Closed');
+  assert.equal(completed.edd, 0);
+  assert.equal(completed.documentRequest, undefined);
+  assert.deepEqual(casesForRole([completed], 'Analyst'), []);
+});
+
+test('Task review associates the selected case, keeping draft assessments isolated on back', () => {
+  const task = createTransferredTasks()[2];
+  const [first, second] = task.openCases;
+  assert.equal(selectedOpenCase(task), first);
+  const review = confirmRelevance({...task, caseId:second.id});
+  assert.equal(review.status, 'Info review');
+  assert.equal(review.edd, 1);
+  assert.equal(review.openCases, undefined);
+  assert.deepEqual(review.documentRequest.documentTypes, ['tax-documents','bank-statement']);
+  const back = returnToTask(assess(review, 'tax-documents', notRequired));
+  assert.equal(back.edd, 0);
+  assert.equal(back.caseId, second.id);
+  assert.equal(back.documentRequest, undefined);
+  assert.equal(back.source,'Customer Care');
+  assert.equal(back.openCases.length, 2);
+  const changed = confirmRelevance({...back, caseId:first.id});
+  assert.deepEqual(changed.documentRequest.documentTypes, ['contract-agreement','invoice']);
+  assert.equal(changed.documentRequest.assessments, undefined);
+  const again = confirmRelevance({...returnToTask(changed), caseId:second.id});
+  assert.deepEqual(again.documentRequest.assessments['tax-documents'], notRequired);
+  assert.deepEqual(again.documentRequest.publishedAssessments, {});
+  const next = advanceCase(ready(reviewed(again),{decision:'edd2'}));
+  assert.equal(next.edd,2);
+  assert.equal(next.caseId, second.id);
+  assert.equal(returnToTask(next).openCases, undefined);
+  assert.equal(returnToTask(returnToTask(next)).openCases.length, 2);
 });

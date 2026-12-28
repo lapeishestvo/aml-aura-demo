@@ -2,8 +2,9 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { CrmChat } from './crm-chat';
 import { CasePanel } from './case-panel';
+import { CaseView } from './case-view';
 import { GlobalSidebar } from './global-sidebar';
-import { currentRequestMode, isComplianceInfoReview, createReminderCases, refreshReminder, createCases, createCustomerCareCases, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewCase, type ReviewErrors, type ReviewRole, type ReviewForm } from './case-model';
+import { currentRequestMode, isComplianceInfoReview, createReminderCases, refreshReminder, createCases, createCustomerCareCases, createTransferredTasks, createManagerCase, createComplianceCase, createComplianceDocumentsCase, createCccCase, casesForRole, advanceCase, moveCaseBack, reviewErrors, type ReviewCase, type ReviewErrors, type ReviewRole, type ReviewForm } from './case-model';
 import { recordAssessment, type ReviewChange } from './document-review';
 import { DocumentsPage } from './documents';
 import { ProductsPage } from './products';
@@ -17,7 +18,7 @@ import { ProfileCopy } from './profile-copy';
 
 @Component({
   selector: 'aml-root', standalone: true,
-  imports: [AuraCellComponents, AuraBadgeDirective, CompanyProfile, ProfileCopy, DocumentsPage, ProductsPage, CasePanel, TransactionalProfilePage, RiskMatrixPage, GlobalSidebar, CrmChat],
+  imports: [AuraCellComponents, AuraBadgeDirective, CompanyProfile, ProfileCopy, DocumentsPage, ProductsPage, CasePanel, CaseView, TransactionalProfilePage, RiskMatrixPage, GlobalSidebar, CrmChat],
   templateUrl: './app.html',
 })
 class AmlApp {
@@ -25,7 +26,7 @@ class AmlApp {
   readonly active = signal('case');
   readonly role = signal<ReviewRole>('Analyst');
   readonly now = signal(Date.now());
-  readonly cases = signal([...createCases(), ...createCustomerCareCases(), ...createReminderCases(this.now()), createManagerCase(), createComplianceCase(), createComplianceDocumentsCase(), createCccCase()]);
+  readonly cases = signal([...createCases(), ...createTransferredTasks(), ...createCustomerCareCases(), ...createReminderCases(this.now()), createManagerCase(), createComplianceCase(), createComplianceDocumentsCase(), createCccCase()]);
   readonly visibleCases = computed(() => casesForRole(this.cases(), this.role()));
   readonly completionQueue = signal<ReviewCase[] | null>(null);
   readonly completionDuration = 1500;
@@ -34,6 +35,8 @@ class AmlApp {
   readonly currentCase = computed(() => this.visibleCases().find(item => item.id === this.selectedCaseId()) ?? this.visibleCases()[0]);
   readonly panelErrors = signal<ReviewErrors>({});
   constructor() {
+    const task = new URLSearchParams(window.location.search).get('task');
+    if (task && this.visibleCases().some(item => item.id === task)) this.selectedCaseId.set(task);
     const refresh = () => {
       const now = Date.now();
       this.now.set(now);
@@ -53,7 +56,7 @@ class AmlApp {
     });
   }
   readonly navigation = [
-    { id: 'case', label: 'Case' }, { id: 'company-profile', label: 'Company profile' },
+    { id: 'company-profile', label: 'Company profile' },
     { id: 'documents', label: 'Documents' }, { id: 'products', label: 'Products' },
     { id: 'risk-matrix', label: 'Risk matrix' }, { id: 'transactional-profile', label: 'Transactional profile' },
     { id: 'crm-chat', label: 'CRM chat' },
@@ -68,6 +71,13 @@ class AmlApp {
     this.selectedCaseId.set(id);
     this.active.set('case');
     this.panelErrors.set({});
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+  selectOpenCase(event: MouseEvent, caseId: string): void {
+    this.select(event, 'case');
+    this.cases.update(items => items.map(item =>
+      item.id === this.selectedCaseId() && item.openCases?.some(entry => entry.id === caseId)
+        ? {...item, caseId} : item));
   }
   onChatMessageSent(): void {
     if (this.currentCase()?.status === 'Documents request') this.updateForm({chatMessageSent:true});

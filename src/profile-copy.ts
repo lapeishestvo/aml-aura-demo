@@ -5,11 +5,11 @@ import { AuraToastService } from '@aura-ng/toast';
   selector: 'aml-profile-copy', standalone: true,
   template: `
     <button class="copy-id" [class.copy-header]="header()" type="button"
-      [attr.aria-label]="header() ? 'Copy company ID' : 'Copy ' + label() + ' ' + value()" (click)="copy()">
+      [attr.aria-label]="header() ? headerLabel() : 'Copy ' + label() + ' ' + value()" (click)="copy()">
       @if (header()) {
-        <img src="assets/profile-copy-header.svg" width="16" height="16" alt="">Copy company ID
+        <img src="assets/profile-copy-header.svg" width="16" height="16" alt="">{{ headerLabel() }}
       } @else {
-        {{ value() }}<img src="assets/profile-copy.svg" width="16" height="16" alt="">
+        {{ value() }}<img [src]="icon()" width="16" height="16" alt="">
       }
     </button>
   `,
@@ -18,6 +18,8 @@ export class ProfileCopy {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
   readonly header = input(false);
+  readonly headerLabel = input('Copy company ID');
+  readonly icon = input('assets/profile-copy.svg');
   private readonly toast = inject(AuraToastService);
 
   async copy(): Promise<void> {

@@ -18,7 +18,7 @@
   @if (finished() || waiting()) {
     <div class="case-outcome" role="status"><p>{{ item().resolution || item().status }}</p>
       @if (waiting()) { <p class="secondary">{{ item().status === 'Waiting for documents' ? 'The document request has been recorded.' : 'The clarification request has been recorded.' }}</p> }
-      @if (item().lastFollowUp) { <p class="outcome-followup">{{ item().lastFollowUp }}</p> }
+      @if (item().lastFollowUp) { <p class="outcome-comment">{{ item().lastFollowUp }}</p> }
     </div>
   } @else {
     <form (ngSubmit)="submit()" novalidate>
@@ -28,6 +28,12 @@
             <aura-icon-corner-down-right [size]="20" aria-hidden="true" />
             <span>The task transferred from {{ source }}</span>
           </div>
+          @if (item().openCases?.length) {
+            <div class="case-info multiple-cases" role="note">
+              <img src="assets/case-warning.svg" width="20" height="20" alt="">
+              <span>The client has {{ item().openCases?.length }} opened cases</span>
+            </div>
+          }
         </div>
       }
       @for (previous of previousRequests(); track $index) {
@@ -76,16 +82,20 @@
         </div>
         <h3 class="decision-title">Comment</h3>
         <div class="decision-fields">
-          <aura-form-field size="m" surface="primary" class="followup-field request-followup" [class.field-invalid]="errors().followUp">
+          <aura-form-field size="m" surface="primary" class="comment-field request-comment" [class.field-invalid]="errors().followUp">
             <textarea auraInput placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3"
               [attr.aria-required]="item().form.requestMode === 'text' || null"
-              [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-followUp' : null"
+              [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-comment' : null"
               [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea>
           </aura-form-field>
-          @if (errors().followUp; as message) { <p class="field-error" id="error-followUp" role="alert">{{ message }}</p> }
+          @if (errors().followUp; as message) { <p class="field-error" id="error-comment" role="alert">{{ message }}</p> }
         </div>
       } @else {
         @if (taskReview() || infoReview()) {
+          @for (entry of item().openCases; track entry.id) {
+            <h3 class="decision-title">EDD-{{ entry.request.edd }} request<span class="request-case-id">Case ID {{ entry.id }}</span></h3>
+            <aml-request-review [request]="entry.request" mode="summary" />
+          }
           @if (item().documentRequest; as request) {
             @if (reminder() && item().reminderDay; as day) {
               <div class="reminder-heading">
@@ -183,8 +193,8 @@
             <aura-form-field [class.field-invalid]="errors().suspiciousReason" size="m" surface="primary"><input auraInput [attr.aria-required]="ccc() || complianceReport() || null" [placeholder]="ccc() ? 'Why the act or operation is suspicious *' : 'Why the act or operation is suspicious'" aria-label="Why the act or operation is suspicious" [attr.aria-invalid]="errors().suspiciousReason ? true : null" [attr.aria-describedby]="errors().suspiciousReason ? 'error-suspiciousReason' : null" [ngModel]="item().form.suspiciousReason" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({suspiciousReason:$event})"></aura-form-field>
             @if (errors().suspiciousReason; as message) { <p class="field-error" id="error-suspiciousReason" role="alert">{{ message }}</p> }
           }
-          <aura-form-field size="m" surface="primary" class="followup-field" [class.field-invalid]="errors().followUp"><textarea auraInput [attr.aria-required]="complianceReport() || null" [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-followUp' : null" placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
-          @if (errors().followUp; as message) { <p class="field-error" id="error-followUp" role="alert">{{ message }}</p> }
+          <aura-form-field size="m" surface="primary" class="comment-field" [class.field-invalid]="errors().followUp"><textarea auraInput [attr.aria-required]="complianceReport() || null" [attr.aria-invalid]="errors().followUp ? true : null" [attr.aria-describedby]="errors().followUp ? 'error-comment' : null" placeholder="Comment" aria-label="Comment" [minRows]="3" [maxRows]="3" [ngModel]="item().form.followUp" [ngModelOptions]="{standalone:true}" (ngModelChange)="formChange.emit({followUp:$event})"></textarea></aura-form-field>
+          @if (errors().followUp; as message) { <p class="field-error" id="error-comment" role="alert">{{ message }}</p> }
         </div>
       }
       @if (errors().case; as message) { <p class="case-validation" role="alert">{{ message }}</p> }

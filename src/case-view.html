@@ -1,0 +1,77 @@
+<header class="page-title">
+  <h2>Case</h2>
+  @if (details(); as details) {
+    <aml-profile-copy label="Case ID" headerLabel="Copy ID" [value]="details.id" [header]="true" />
+    <a class="text-link" [href]="'https://fraudaverse-ui-prod.prime.diftech.org/investigation/alert/' + details.alertId"
+       target="_blank" rel="noopener noreferrer">Investigation tool<img src="assets/7168-37907-imgRightIcon.svg" width="16" height="16" alt=""></a>
+  }
+</header>
+@if (details(); as details) {
+  <dl class="fields">
+    <div class="field-row"><dt>Triggered rule</dt><dd>{{ details.rule }}</dd></div>
+    <div class="field-row"><dt>Typology</dt><dd>{{ details.typology }}</dd></div>
+    <div class="field-row"><dt>Alert ID</dt><dd><aml-profile-copy label="Alert ID" icon="assets/case-alert-copy.svg" [value]="details.alertId" /></dd></div>
+    <div class="field-row"><dt>Created</dt><dd>{{ details.created | date:'dd MMM yyyy HH:mm':'UTC' }}</dd></div>
+  </dl>
+  <nav auraTabs size="m" borderType="none" [activeTabIndex]="tab()" (activeTabIndexChange)="tab.set($event)" aria-label="Case details">
+    <button auraTab type="button" [attr.aria-pressed]="tab() === 0">Triggered transaction</button>
+    <button auraTab type="button" [attr.aria-pressed]="tab() === 1">History</button>
+  </nav>
+  @if (tab() === 0) {
+    <section class="transfers" aria-label="Triggered transaction">
+      <ng-container *ngTemplateOutlet="transfer; context: {$implicit:details.trigger, declined:true}" />
+    </section>
+    <section aria-label="Related transactions">
+      <h3>
+        <button type="button" class="related-toggle" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+          Related transactions<img src="assets/7848-46537-imgButtonIcon.svg" width="24" height="24" alt="">
+        </button>
+      </h3>
+      @if (expanded()) {
+        <div class="transfers">
+          @for (row of showAll() ? details.related : details.related.slice(0, 3); track row.date) {
+            <ng-container *ngTemplateOutlet="transfer; context: {$implicit:row}" />
+          }
+          <button type="button" class="show-more" [attr.aria-expanded]="showAll()" (click)="showAll.set(!showAll())">
+            {{ showAll() ? 'Show less' : 'Show ' + (details.related.length - 3) + ' more' }}
+            <img src="assets/7848-46537-imgStrokeChevronDown.svg" width="20" height="20" alt="">
+          </button>
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="history" aria-label="Case history">
+      <div>
+        <h3>{{ item().status }}@if (item().edd) { · EDD-{{ item().edd }} }</h3>
+        @if (item().source) { <p class="secondary">The task transferred from {{ item().source }}</p> }
+        @if (item().lastFollowUp) { <p>{{ item().lastFollowUp }}</p> }
+      </div>
+      @for (request of requests(); track $index) {
+        <div><h3>EDD-{{ request.edd }} · {{ request.mode === 'text' ? 'Free-text request' : 'Documents requested' }}</h3>
+          <time class="secondary">{{ request.requestedAt | date:'dd MMM yyyy HH:mm':'UTC' }}</time>
+        </div>
+      }
+      <div><h3>Case created</h3><time class="secondary">{{ details.created | date:'dd MMM yyyy HH:mm':'UTC' }}</time></div>
+    </section>
+  }
+  <div class="page-spacer"></div>
+} @else {
+  <section class="empty-case" role="status">
+    <img src="assets/profile-clock.png" width="96" height="96" alt="">
+    <p>No cases</p>
+  </section>
+}
+
+<ng-template #transfer let-row let-declined="declined">
+  <div class="transfer">
+    <span class="bank"><img [src]="'assets/case-' + row.bank + '.png'" alt="" width="40" height="40"></span>
+    <div class="recipient">
+      <div>{{ row.name }}@if (declined) { <span auraBadge appearance="error" surface="tertiary" size="s">Declined</span> }</div>
+      <span class="secondary">Transfers</span>
+    </div>
+    <div class="amount" [class.declined]="declined">
+      <span>–${{ row.amount }}</span>
+      <time class="secondary">{{ row.date | date:'dd MMM yyyy HH:mm':'UTC' }}</time>
+    </div>
+  </div>
+</ng-template>

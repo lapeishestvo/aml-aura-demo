@@ -42,9 +42,32 @@ export interface ClientProfile {
     representatives?: Person[];
   };
 }
-type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay' | 'source'>;
+// A Customer Care task can arrive before it is associated with a specific case.
+export interface OpenCase { id: string; request: DocumentRequest & {edd: 1 | 2 | 3}; }
+type ReviewStep = Pick<ReviewCase, 'status' | 'edd' | 'form' | 'lastFollowUp' | 'reminderDay' | 'source' | 'openCases'>;
 export type ReminderDay = 7 | 14 | 21;
-export interface ReviewCase { reminderDay?: ReminderDay; backSteps?: ReviewStep[]; id: string; role: ReviewRole; status: CaseStatus; edd: 0 | 1 | 2 | 3; profile: ClientProfile; form: ReviewForm; source?: Exclude<TransferTarget, ''>; transfer?: { to: Exclude<TransferTarget, ''>; problem: string }; documentRequest?: DocumentRequest; previousDocumentRequests?: DocumentRequest[]; lastFollowUp?: string; resolution?: string; report?: { operationDescription: string; suspiciousReason: string }; }
+export interface ReviewCase {
+  id: string;
+  caseId?: string;
+  openCases?: OpenCase[];
+  role: ReviewRole;
+  status: CaseStatus;
+  edd: 0 | 1 | 2 | 3;
+  profile: ClientProfile;
+  form: ReviewForm;
+  reminderDay?: ReminderDay;
+  backSteps?: ReviewStep[];
+  source?: Exclude<TransferTarget, ''>;
+  transfer?: { to: Exclude<TransferTarget, ''>; problem: string };
+  documentRequest?: DocumentRequest;
+  previousDocumentRequests?: DocumentRequest[];
+  lastFollowUp?: string;
+  resolution?: string;
+  report?: { operationDescription: string; suspiciousReason: string };
+}
+export function selectedOpenCase(item: ReviewCase) {
+  return item.openCases?.find(entry => entry.id === item.caseId);
+}
 export function emptyForm(): ReviewForm { return { chatMessageSent: false, requestMode: 'documents', typology: '', decision: '', next: '', documents: '', requestedDocuments: [''], escalateTo: '', followUp: '', operationDescription: '', suspiciousReason: '', transferTo: '', problemDescription: '' }; }
 export function isEscalation(form: ReviewForm): boolean { return form.decision === 'escalate' || (form.decision === 'true-positive' && form.next === 'escalate'); }
 export function isTaskTransfer(item: ReviewCase): boolean { return item.status === 'Task review' && item.form.documents === 'irrelevant'; }
@@ -88,7 +111,16 @@ export function previousStep(item: ReviewCase): ReviewStep | undefined {
 }
 export function moveCaseBack(item: ReviewCase): ReviewCase {
   const step = previousStep(item);
-  return step ? {...item, ...step, backSteps:item.backSteps?.slice(0, -1)} : item;
+  if (!step) return item;
+  const restored = {...item, ...step, backSteps:item.backSteps?.slice(0, -1)};
+  if (step.openCases && item.documentRequest) {
+    // Keep an unfinished assessment with its own request when switching cases.
+    const request = item.documentRequest;
+    restored.openCases = step.openCases.map(entry => entry.id === item.caseId
+      ? {...entry, request:{...request, edd:entry.request.edd}} : entry);
+    restored.documentRequest = undefined;
+  }
+  return restored;
 }
 const reviewOptions = [
   {value:'not-suspicious', label:'Client is no longer suspicious'},
@@ -135,6 +167,7 @@ export function reviewErrors(item: ReviewCase): ReviewErrors {
   }
   if (status === 'Task review') {
     if (!['relevant', 'irrelevant'].includes(form.documents)) errors.documents = required;
+    if (form.documents === 'relevant' && item.openCases?.length && !selectedOpenCase(item)) errors.case = 'Select a case.';
     if (form.decision) errors.case = 'Complete task review before choosing a case decision.';
     if (form.documents === 'irrelevant') {
       if (!['Customer Care', 'Anti-fraud'].includes(form.transferTo)) errors.transferTo = required;
@@ -210,7 +243,19 @@ export function advanceCase(item: ReviewCase): ReviewCase {
     transfer = { to: form.transferTo as Exclude<TransferTarget, ''>, problem: form.problemDescription.trim() };
     resolution = 'Transferred to ' + transfer.to;
   }
-  else if (item.status === 'Task review') status = 'Info review';
+  else if (item.status === 'Task review') {
+    const selected = selectedOpenCase(item);
+    if (item.openCases?.length === 0) {
+      status = 'Closed';
+      resolution = 'Task completed';
+    } else {
+      status = 'Info review';
+      if (selected) {
+        edd = selected.request.edd;
+        documentRequest = selected.request;
+      }
+    }
+  }
   else if (item.status === 'CCC review') {
     status = 'Closed';
     resolution = form.decision === 'suspicious-report' ? 'Closed as suspicious and report recorded' : 'Client is no longer suspicious';
@@ -249,9 +294,9 @@ export function advanceCase(item: ReviewCase): ReviewCase {
   // The transfer belongs to the incoming task, including its info review.
   const source = item.status === 'Task review' && status === 'Info review' ? item.source : undefined;
   const backSteps = status === 'Documents request' || (status === 'Info review' && role === 'Analyst')
-    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay, source:item.source}]
+    ? [...item.backSteps ?? [], {status:item.status, edd:item.edd, form, lastFollowUp:item.lastFollowUp, reminderDay:item.reminderDay, source:item.source, openCases:item.openCases}]
     : undefined;
-  return { ...item, role, status, edd, backSteps, source, reminderDay, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
+  return { ...item, role, status, edd, backSteps, source, reminderDay, openCases:undefined, lastFollowUp: form.followUp.trim(), resolution, report, transfer, documentRequest, previousDocumentRequests, form: emptyForm() };
 }
 function sampleRequest(final: boolean): DocumentRequest {
   return {edd: final ? 3 : 1, documentTypes: final ? ['tax-documents', 'bank-statement'] : ['contract-agreement', 'invoice'], requestedAt:'2026-12-04T12:00:00Z'};
@@ -404,6 +449,21 @@ export function createCustomerCareCases(): ReviewCase[] {
     documentRequest:{edd:2, documentTypes:['tax-documents'], requestedAt:'2026-12-02T12:00:00Z'},
   });
   return cases;
+}
+
+export const firstCaseId = '3aab4c6d88d64dfe396a0ddd';
+export const secondCaseId = '64dfe396a0ddd3aab4c6d88d';
+export function createTransferredTasks(): ReviewCase[] {
+  const profile = createCases()[0].profile;
+  const task = {role:'Analyst', source:'Customer Care', status:'Task review', profile} as const;
+  return [
+    {...task, id:'AML-CARE-NONE', edd:0, form:emptyForm(), openCases:[]},
+    {...task, id:'AML-CARE-ONE', edd:1, form:emptyForm(), caseId:firstCaseId, documentRequest:sampleRequest(false)},
+    {...task, id:'AML-CARE-MULTIPLE', edd:0, form:emptyForm(), caseId:firstCaseId, openCases:[
+      {id:firstCaseId, request:{...sampleRequest(false), edd:1}},
+      {id:secondCaseId, request:{edd:1, documentTypes:['tax-documents', 'bank-statement'], requestedAt:'2026-12-13T12:00:00Z'}},
+    ]},
+  ];
 }
 
 export function createReminderCases(now = Date.now()): ReviewCase[] {

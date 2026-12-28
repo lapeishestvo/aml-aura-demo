@@ -3,7 +3,12 @@
   @if (completionQueue() || currentCase()) {
   <nav class="case-switcher" aria-label="Cases" [attr.inert]="completionQueue() ? '' : null">
     @for (item of completionQueue() ?? visibleCases(); track item.id) {
-      <button type="button" class="case-card" [class.current]="selectedCaseId() === item.id" [attr.aria-current]="selectedCaseId() === item.id ? 'true' : null" (click)="selectCase(item.id)"><span class="case-card-title">{{ item.profile.company }}</span><span class="case-card-status">@if (isComplianceInfoReview(item)) { Info Review - EDD-3 } @else { {{ item.status }}@if (item.edd) { · EDD-{{ item.edd }} } }@if (item.status === 'Task review' && item.reminderDay) { · Reminder {{ item.reminderDay / 7 }}/3 }@else if (item.source) { · {{ item.source }} }</span></button>
+      <button type="button" class="case-card" [class.current]="selectedCaseId() === item.id" [attr.aria-current]="selectedCaseId() === item.id ? 'true' : null" (click)="selectCase(item.id)">
+        <span class="case-card-title">{{ item.profile.company }}</span>
+        <span class="case-card-status">@if (isComplianceInfoReview(item)) { Info Review - EDD-3 } @else { {{ item.status }}@if (item.edd) { · EDD-{{ item.edd }} } }@if (item.status === 'Task review' && item.reminderDay) { · Reminder {{ item.reminderDay / 7 }}/3 }@else if (item.source) { · {{ item.source }} }
+          @if (item.openCases; as cases) { <br>{{ cases.length ? cases.length + ' open cases' : 'No cases' }} }
+        </span>
+      </button>
     }
   </nav>
   }
@@ -17,22 +22,35 @@
   } @else if (currentCase(); as selectedCase) {
 <main class="screen" aria-label="AML case review" data-node-id="7160:35642">
   <div class="layout">
-    <section class="client-island" [class.short-page]="active() !== 'company-profile'" aria-label="Company profile">
+    <section class="client-island" [class.single-case]="active() === 'case' && !selectedCase.openCases?.length" [class.short-page]="active() !== 'company-profile'" aria-label="Company profile">
       <header class="client-header">
         <div><h1>{{ selectedCase.profile.company }}</h1><div class="company-subtitle">Persona Moral<aml-profile-copy label="Company ID" [value]="selectedCase.profile.companyId" [header]="true" /></div></div>
         <span auraBadge [appearance]="selectedCase.profile.risk === 'High' ? 'error' : (selectedCase.profile.risk === 'Low' ? 'success' : 'warning')" surface="secondary" size="m">{{ selectedCase.profile.risk }} risk level</span>
       </header>
       <nav class="navigation" aria-label="Company sections">
+        @for (entry of selectedCase.openCases; track entry.id) {
+          <a auraCell size="l" [href]="'#case-' + entry.id" [title]="entry.id"
+            [selected]="active() === 'case' && selectedCase.caseId === entry.id" (click)="selectOpenCase($event, entry.id)">
+            <span auraCellText>
+              <span auraCellTextLine><span auraCellTitle>Case</span></span>
+              <span auraCellTextLine><span auraCellCaption>{{ entry.id }}</span></span>
+            </span>
+          </a>
+        } @empty {
+          <a auraCell size="l" href="#case" [selected]="active() === 'case'" (click)="select($event, 'case')">
+            <span auraCellText><span auraCellTextLine><span auraCellTitle>Case</span></span></span>
+          </a>
+        }
         @for (item of navigation; track item.id) {
-          @if (item.label) {
-            <a auraCell size="l" [href]="'#' + item.id" [selected]="active() === item.id" (click)="select($event, item.id)">
-              <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ item.label }}</span></span></span>
-            </a>
-          } @else { <div class="nav-placeholder" aria-hidden="true"><span></span></div> }
+          <a auraCell size="l" [href]="'#' + item.id" [selected]="active() === item.id" (click)="select($event, item.id)">
+            <span auraCellText><span auraCellTextLine><span auraCellTitle>{{ item.label }}</span></span></span>
+          </a>
         }
       </nav>
       <section class="workspace" aria-label="Section content">
-        @if (active() === 'company-profile') {
+        @if (active() === 'case') {
+          <aml-case-view [item]="selectedCase" />
+        } @else if (active() === 'company-profile') {
           <aml-company-profile [profile]="selectedCase.profile" [now]="now()" />
         } @else if (active() === 'documents') {
           <aml-documents [item]="selectedCase" (reviewChange)="updateReview(selectedCase.id, $event)" />
@@ -40,7 +58,7 @@
         } @else if (active() === 'risk-matrix') { <aml-risk-matrix />
         } @else if (active() === 'transactional-profile') { <aml-transactional-profile />
         } @else if (active() === 'crm-chat') { <aml-crm-chat [caseId]="selectedCase.id" (messageSent)="onChatMessageSent()" />
-        } @else { <div class="workspace-tile"></div> }
+        }
       </section>
     </section>
     <aside class="case-island" aria-label="Case panel"><aml-case-panel [now]="now()" [item]="selectedCase" [errors]="panelErrors()" (formChange)="updateForm($event)" (reviewChange)="updateReview(selectedCase.id, $event)" (openChat)="active.set('crm-chat')" (moveBack)="moveBack()" (submitted)="submitCase()" /></aside>
